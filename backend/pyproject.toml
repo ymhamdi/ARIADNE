@@ -1,0 +1,33 @@
+[project]
+name = "wassel-care-backend"
+version = "0.1.0"
+description = "WASSEL CARE - AI-powered healthcare access and care-coordination API (HackNHeal 2026)"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S"]
+ignore = [
+  "B008",   # FastAPI dependencies are declared as default arguments
+  "S101",   # assert is fine in tests
+  "S311",   # random is not used for security here
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108"]
+"scripts/**" = ["S105", "S106", "S603", "S607"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q -p no:cacheprovider"
+markers = [
+  "ollama: needs a running Ollama server with the configured model (skipped otherwise)",
+  "postgres: needs TEST_DATABASE_URL pointing to a PostgreSQL database (skipped otherwise)",
+]
+filterwarnings = ["error::sqlalchemy.exc.SAWarning"]

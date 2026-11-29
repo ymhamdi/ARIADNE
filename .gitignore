@@ -1,0 +1,53 @@
+# --- Secrets / local environment -------------------------------------------
+.env
+.env.*
+!.env.example
+
+# --- Python -------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.egg-info/
+
+# --- Node / frontend ----------------------------------------------------------
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+
+# --- Private runtime data (uploaded documents, local databases) ---------------
+backend/storage/
+storage/
+uploads/
+*.sqlite
+*.sqlite3
+*.db
+pgdata/
+
+# --- Local tools (portable Ollama, embedded Postgres, downloads) --------------
+.tools/
+
+# --- Test / E2E artefacts -----------------------------------------------------
+e2e-artifacts/
+test-results/
+playwright-report/
+*.log
+
+# --- OS / IDE -----------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# --- Claude Code: personal settings stay local --------------------------------
+.claude/settings.local.json
+.claude/worktrees/

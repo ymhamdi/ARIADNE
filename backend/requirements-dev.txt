@@ -1,0 +1,8 @@
+# WASSEL CARE backend - development and test dependencies.
+-r requirements.txt
+pytest==9.2.0
+pytest-asyncio==1.5.0
+pytest-cov==7.1.0
+ruff==0.17.6
+# Embedded PostgreSQL for local verification without Docker (wheels for CPython 3.9-3.12 only).
+pgserver==0.1.4; python_version < "3.13"
