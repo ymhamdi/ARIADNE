@@ -97,6 +97,16 @@ def db(engine: Engine) -> Iterator[Session]:
         yield session
 
 
+@pytest.fixture(autouse=True)
+def _reset_login_limiter() -> Iterator[None]:
+    """The login limiter is process-wide; every test starts with clean counters."""
+    from app.services.rate_limit import reset_login_limiter
+
+    reset_login_limiter()
+    yield
+    reset_login_limiter()
+
+
 @pytest.fixture
 def client(engine: Engine) -> Iterator[TestClient]:
     from app.main import app

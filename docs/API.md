@@ -60,8 +60,12 @@ Paginated lists: **Page[T]** `{ items: T[]; total: number; limit: number; offset
 | POST | `/auth/logout` | any | – | 204 (stateless; audit entry only) |
 | GET | `/auth/me` | any | – | **UserOut** |
 | PATCH | `/users/me` | any | **UserUpdate** | **UserOut** |
-| POST | `/users/me/password` | any | **PasswordChangeIn** | 204 · 400 `invalid_current_password` |
-| DELETE | `/users/me` | patient, caregiver | **AccountDeleteIn** `{password}` | 204 (deletes the account and, for patients, all their data and files) |
+| POST | `/users/me/password` | any | **PasswordChangeIn** | 204 · 400 `invalid_current_password` · 429 `too_many_attempts` (all existing tokens become invalid: log in again) |
+| DELETE | `/users/me` | patient, caregiver | **AccountDeleteIn** `{password}` | 204 (deletes the account and, for patients, all their data and files) · 400 `invalid_current_password` · 429 `too_many_attempts` |
+
+Login throttling: `LOGIN_MAX_ATTEMPTS` failures per e-mail (4× that per client IP) within `LOGIN_LOCKOUT_MINUTES`
+→ further attempts get 429 `too_many_attempts` with a `Retry-After` header and `details.retry_after_seconds`.
+A failed login on an existing account is audited with that account as actor (visible in its `/audit/mine`).
 
 ```ts
 RegisterIn   { email; password /*10–72 bytes, ≥1 letter & ≥1 digit*/; full_name /*2–120*/;
@@ -105,6 +109,8 @@ CenterOut  { id; name; center_type: CenterType; governorate; city; address: stri
              services: ServiceOut[]; created_at; updated_at }
 ```
 `null` on a boolean attribute means **unknown** and must be displayed as "Information non disponible", never as "no".
+Unknown filter values (governorate, specialty, language, type) → 422; blank parameters are ignored; rejected
+centres are never returned by public endpoints.
 
 ## 4. AI Care Navigator (`api/navigator.py`) — patient
 
@@ -314,7 +320,9 @@ CenterCreate { name; center_type; governorate /*one of the 24*/; city; address?;
                coordinates_are_approximate?; languages?; wheelchair_accessible?; public_transport_accessible?;
                public_transport_info?; parking_available?; opening_hours?; cnam_convention?; cost_info?;
                source /*required: where the information comes from*/; source_url?; verification_status? /*default "unverified"*/ }
-CenterUpdate = CenterCreate & { is_active?: boolean }   // full replacement (PUT)
+CenterUpdate = CenterCreate & { languages: ...; verification_status: ...; is_active: boolean }
+// full replacement (PUT): languages, verification_status and is_active are REQUIRED so an omitted field
+// can never silently un-verify, re-activate or wipe a centre
 ServiceCreate { specialty_code; name; service_type; description?; telemedicine_available?; appointment_required?;
                 availability_info?; availability_verified?: boolean /*true → availability_verified_at = now*/ }
 ServiceUpdate = ServiceCreate & { is_active?: boolean }
@@ -323,4 +331,7 @@ AdminStats { users_by_role: Record<Role, number>; doctors_pending_verification: 
              active_grants: number; ai_by_kind: { kind: AIKind; ok: number; failed: number; avg_latency_ms: number|null }[];
              audit_last_7_days: { date: string; total: number; denied: number }[]; generated_at: string }
 ```
-Admins never receive medical content (document text, summaries, preparations) from any endpoint.
+Admins never receive medical content (document text, summaries, preparations) from any endpoint; user objects
+returned to admins have `patient_profile: null`. Extra 404 codes: `user_not_found`, `doctor_not_found`,
+`service_not_found`. Stats count active centres/services only; average AI latency covers successful calls; audit
+days are Tunisia calendar days. Rejecting a doctor or a centre clears `verified_at` / verifier.

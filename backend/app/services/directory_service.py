@@ -93,7 +93,7 @@ def list_centers(
     stmt = select(HealthcareCenter)
     if not filters.include_inactive:
         stmt = stmt.where(HealthcareCenter.is_active.is_(True))
-    if not filters.include_rejected and filters.verification != CenterVerification.rejected:
+    if not filters.include_rejected:  # public views never show rejected centres
         stmt = stmt.where(HealthcareCenter.verification_status != CenterVerification.rejected)
     if filters.governorate:
         stmt = stmt.where(

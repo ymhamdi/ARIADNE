@@ -114,7 +114,11 @@ class CenterCreate(CenterBase):
 
 
 class CenterUpdate(CenterBase):
-    is_active: bool = True
+    """PUT = full replacement. Fields whose silent reset would be harmful are required."""
+
+    languages: list[LanguageCode]
+    verification_status: CenterVerification
+    is_active: bool
 
 
 class CenterVerificationIn(BaseModel):
