@@ -33,7 +33,7 @@ _Last updated: 2026-11-29 (project start)._
 | 20 | Care, sharing, doctor/caregiver and admin UI | Not started | | Frontend care & pro |
 | 21 | Docker Compose deployment | Not started | | Lead / Database |
 | 22 | Browser end-to-end verification (desktop / tablet / phone) | Not started | | QA |
-| 23 | Documentation + Annex A / Annex B drafts + demo script | Not started | | Docs |
+| 23 | Documentation + Annex A / Annex B drafts + demo script | Partial | 2026-11-30: `docs/ANNEX_A_DRAFT.md` written. It is draft v0 of all 5 official templates, with every statement tagged FACT / SPEC SITUATION / ASSUMPTION / DESIGN and 10 external sources checked on 29–30 Nov. **No user interview and no clinician review has taken place yet**; validation actions V1–V6 are PLANNED. `docs/TEAM_TASKS.md` written: roles, file ownership, dependencies, schedule to 4 Dec, definition of done, medical-verification workstream, Git conventions. Team name, member names and validation contacts are still to be filled in. The Annex B draft and the demo script have not been started. | Docs |
 
 ## Environment verification (dev machine, 2026-11-29)
 
