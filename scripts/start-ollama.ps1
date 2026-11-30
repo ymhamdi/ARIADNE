@@ -36,14 +36,25 @@ if (Test-Ollama) {
     if (-not $cmd) { throw "Ollama not found. Install it from https://ollama.com/download, then run: ollama pull $Model" }
     $exe = $cmd.Source
   }
-  $env:OLLAMA_HOST = "127.0.0.1:11434"
-  if (-not $env:OLLAMA_KEEP_ALIVE) { $env:OLLAMA_KEEP_ALIVE = "30m" }
+  $keepAlive = if ($env:OLLAMA_KEEP_ALIVE) { $env:OLLAMA_KEEP_ALIVE } else { "30m" }
   $logDir = Join-Path $repo ".tools"
   New-Item -ItemType Directory -Force -Path $logDir | Out-Null
   $log = Join-Path $logDir "ollama-serve.log"
-  # Started through cmd.exe (ShellExecute, no handle inheritance) so the server never keeps the
-  # caller's output pipe open; cmd redirects the server log to .tools\ollama-serve.log.
-  Start-Process -FilePath "cmd.exe" -ArgumentList "/s /c `"`"$exe`" serve > `"$log`" 2>&1`"" -WindowStyle Hidden
+  $setModels = if ($env:OLLAMA_MODELS) { "set `"OLLAMA_MODELS=$($env:OLLAMA_MODELS)`" && " } else { "" }
+  # cmd.exe sets the environment and redirects the log. The process is created through WMI so it is
+  # detached from the calling terminal/session (it keeps running when that session ends) and never
+  # holds the caller's output pipe open.
+  $cmdLine = "cmd.exe /s /c `"$setModels" +
+    "set `"OLLAMA_HOST=127.0.0.1:11434`" && set `"OLLAMA_KEEP_ALIVE=$keepAlive`" && " +
+    "`"$exe`" serve > `"$log`" 2>&1`""
+  try {
+    $created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create `
+      -Arguments @{ CommandLine = $cmdLine; CurrentDirectory = $repo }
+    if ($created.ReturnValue -ne 0) { throw "Win32_Process.Create returned $($created.ReturnValue)" }
+  } catch {
+    Write-Host "Detached start unavailable ($($_.Exception.Message)); starting as a child process."
+    Start-Process -FilePath "cmd.exe" -ArgumentList ($cmdLine -replace '^cmd\.exe ', '') -WindowStyle Hidden
+  }
   for ($i = 0; $i -lt 60 -and -not (Test-Ollama); $i++) { Start-Sleep -Seconds 1 }
   if (-not (Test-Ollama)) { throw "Ollama did not start - see $log" }
   Write-Host "Ollama started on $url (log: .tools\ollama-serve.log)"
