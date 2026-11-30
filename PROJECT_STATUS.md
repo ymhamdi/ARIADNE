@@ -17,14 +17,14 @@ _Last updated: 2026-11-29 (project start)._
 | 4 | Directory administration (CRUD, verification, deactivation) | Tested | 2026-11-30, `tests/test_admin.py` **28 passed** (shared with rows 14–15): 401 + 403 (patient, doctor, caregiver) on all 13 admin endpoints; admin list shows rejected centres and inactive services (+ inactive centres with `include_inactive`) while `/directory` hides them; centre create / PUT (full replacement) / soft DELETE with audit; 5 validation cases; centre verification (`verified_at`/`verified_by_id`, note, source kept when absent; rejected → hidden publicly); service create / PUT / soft DELETE with `availability_verified_at` set and cleared; doctor verification makes a pending doctor an eligible grantee and rejection removes it; account (de)activation (`cannot_modify_self`, token revoked, login 403). | Backend core |
 | 5 | AI Care Navigator (criteria extraction → DB search → match reasons) | Not started | | AI |
 | 6 | Structured (non-AI) search fallback | Not started | | AI / Lead |
-| 7 | Document upload, validation, encryption at rest, download | Not started | | Backend records |
-| 8 | Text extraction (PDF text layer) / OCR (Tesseract, optional) | Not started | | Backend records |
+| 7 | Document upload, validation, encryption at rest, download | Tested | 2026-11-30, `tests/test_documents.py` **17 passed**: `test_pdf_upload_extracts_text_encrypts_and_downloads` (sha256, sanitised name `../../Résultat analyse.exe` → `Résultat analyse.pdf`, bytes on disk ≠ plaintext and contain neither `%PDF` nor the text, download = original bytes, RFC 6266 `filename*`, inline/attachment, audit upload + download); `test_type_is_detected_from_magic_bytes` (MZ executable named `.pdf` → 415; real PDF declared `image/jpeg` stored as PDF); `test_oversized_upload_is_refused` (chunked read → 413 `file_too_large`; declared Content-Length refused before parsing and before authentication); `test_invalid_files_are_refused` ×3 (corrupt PDF, empty file, corrupt PNG → 422 `invalid_file`); `test_password_protected_pdf_is_refused`; `test_upload_roles_and_form_validation` (doctor/admin/caregiver 403, no token 401, 422, foreign `consultation_id` 404); `test_documents_are_private_to_their_owner` (404 on GET/PATCH/DELETE/file/extract-text); `test_list_filters_and_order`; `test_patch_text_marks_manual_and_clears_summary`; `test_delete_removes_file_and_grant_links`; `test_filename_sanitising_and_content_disposition`. No antivirus scan. | Backend records |
+| 8 | Text extraction (PDF text layer) / OCR (Tesseract, optional) | Tested (text layer); OCR not verified with a real Tesseract | 2026-11-30: PDF text layer via PyMuPDF tested on generated PDFs (`test_pdf_upload_…`, `test_extract_text_reruns_without_wiping_manual_text`); PNG → `ocr_status = unavailable` (`test_png_upload_reports_ocr_unavailable`, Tesseract not installed here); manual text wins (`test_manual_text_wins_over_extraction`); `test_extract_text_never_raises_and_maps_statuses` checks garbage → `failed`, scanned PDF → `unavailable`, and with a **fake** OCR function `done` / `no_text_found` / `failed`, plus the page cap (`truncated`). Caps: 100 text pages, 10 OCR pages, 200 000 characters. The real pytesseract → Tesseract call has never run on this machine. | Backend records |
 | 9 | Grounded AI document summary | Not started | | AI |
 | 10 | AI consultation preparation (origin-tagged, validated, editable) | Not started | | AI |
-| 11 | Consultations, care plans, appointments, reminders, timeline | Not started | | Backend records |
-| 12 | Consent-based sharing (grants, expiry, revocation) | Not started | | Backend records |
-| 13 | Doctor / caregiver access to shared data + care-plan authoring | Not started | | Backend records |
-| 14 | Audit log (patient view, admin view) | Tested (both views) | 2026-11-30: `/audit/mine` in `tests/test_audit.py` **2 passed** (`test_audit_mine_returns_only_my_events`: only `patient_id = me` or `actor_id = me`, newest first; pagination, 401, 422; IP address never exposed). `/admin/audit` in `test_admin_audit_log_filters` (action / actor / patient / outcome filters, pagination, newest first). Grantee reads and denials are written by `services/access.py` (lead) and wired into `/shared/*` by Backend records. | Backend core / records |
+| 11 | Consultations, care plans, appointments, reminders, timeline | Tested | 2026-11-30, `tests/test_care.py` **6 passed**: `test_consultations_crud_ownership_and_roles` (naive time = Africa/Tunis → UTC, `source=patient`, `created_by_id`, unknown centre 404, other patient 404, doctor 403, 401); `test_clinician_consultation_is_read_only_except_status`; `test_care_plan_authoring_rules` (patient items `author_role=patient`; clinician items: status only, other fields / delete → 403 `clinician_item_readonly`; foreign `consultation_id` 404); `test_appointments_are_always_patient_records` (`kind` forced to `patient_recorded`, `upcoming=true` order, foreign care plan / unknown centre 404); `test_reminders_filters_and_references` (`include_done`); `test_timeline_merges_sources_in_order_with_origins` (8 events ascending, follow-up date at 09:00 Tunis = 08:00Z, origins patient / clinician / simulated). | Backend records |
+| 12 | Consent-based sharing (grants, expiry, revocation) | Tested | 2026-11-30, `tests/test_sharing.py` **6 passed**: `test_doctor_search_lists_verified_active_doctors_only` (accent-insensitive name, specialty synonym, pending/inactive doctors hidden, q < 2 → 422); `test_create_grant_by_email_with_items_flags_and_audit` (audit details = counts + flags only); `test_grantee_must_be_an_eligible_other_user` (pending / inactive doctor, patient, admin, inactive caregiver, self, unknown id / e-mail → same 404 `grantee_not_found`); `test_grant_content_rules` (foreign document / preparation 404, draft 409 `preparation_not_ready`, caregiver + `can_add_careplan` 422 `careplan_permission_doctor_only`, past expiry 422); `test_one_active_grant_per_pair_revocation_and_status_filter` (409 `grant_already_active`, revoke, 409 `grant_not_active` on revoked / expired, `?status=`); `test_update_grant_replaces_items_and_validates`. | Backend records |
+| 13 | Doctor / caregiver access to shared data + care-plan authoring | Tested | 2026-11-30, `tests/test_shared_access.py` **8 passed**: `test_doctor_sees_only_listed_documents_and_reads_are_audited` (exact audit trail: views + 2 denials); `test_download_needs_can_download_and_returns_original_bytes`; `test_revocation_and_expiry_take_effect_on_the_next_request` (same token → 404); `test_unverified_doctor_is_refused_on_every_shared_endpoint` (11 calls → 403 `doctor_not_verified`, 11 denial rows; patient → 403 `forbidden_role`, audited); `test_only_ready_preparations_are_shared_without_inputs_or_ai_draft`; `test_followup_requires_share_followup`; `test_care_plan_authoring_needs_doctor_and_can_add_careplan` (`author_role=doctor`, audit with the new id; caregiver / doctor without flag 403); `test_access_history_lists_only_my_entries_newest_first`. All grant checks go through `services/access.py`. | Backend records |
+| 14 | Audit log (patient view, admin view) | Tested (both views) | 2026-11-30: `/audit/mine` in `tests/test_audit.py` **2 passed** (`test_audit_mine_returns_only_my_events`: only `patient_id = me` or `actor_id = me`, newest first; pagination, 401, 422; IP address never exposed). `/admin/audit` in `test_admin_audit_log_filters` (action / actor / patient / outcome filters, pagination, newest first). Grantee reads and denials are written by `services/access.py` (lead) and wired into `/shared/*` by Backend records. Records part (2026-11-30): every `/shared/*` read and refusal produces an audit row (`test_doctor_sees_only_listed_documents_and_reads_are_audited`, `test_unverified_doctor_is_refused_on_every_shared_endpoint`); `/shared/access-history` returns only my own entries, newest first, max 200 (`test_access_history_lists_only_my_entries_newest_first`); document upload / download / update / delete and grant create / update / revoke entries are checked in `test_documents.py` and `test_sharing.py`. The `/shared/patients` list itself is not audited (per-patient views are). Full suite: `.venv\Scripts\python -m pytest -m "not ollama"` → 202 passed, 1 skipped. | Backend core / records |
 | 15 | Admin dashboard statistics | Tested | 2026-11-30, `test_stats_on_a_small_fixture`: every `AdminStats` number checked (users by role, pending doctors, active centres by verification, active services, documents, active grants, AI ok / failed / average latency per kind, 7 Tunisia-local audit days with denied counts) and no document text in the response. | Backend core |
 | 16 | Database migrations (Alembic) on SQLite and PostgreSQL | Not started | | Database |
 | 17 | Synthetic seed data + demo accounts + demo documents | Not started | | Database |
@@ -79,6 +79,36 @@ From Backend core (2026-11-30):
    * `AdminStats` definitions: centres and services count active rows; `avg_latency_ms` covers successful
      calls only; audit days are Africa/Tunis calendar days.
 
+From Backend records (2026-11-30):
+
+1. `docs/API.md` §7: consultations with `source = clinician` follow the care-plan rule (patients may change
+   only `status`; other changes and DELETE → 403 `clinician_item_readonly`). Implemented this way to keep
+   clinician-provided information intact; please document it. Also list the 404 codes
+   `consultation_not_found`, `care_plan_not_found`, `appointment_not_found`, `reminder_not_found`,
+   `center_not_found`. `upcoming=true` = `scheduled_at ≥ now` and status `planned` / `confirmed`, oldest first
+   (the full list is newest first).
+2. `docs/API.md` §5: `disposition` defaults to `inline`; a 413 `file_too_large` can come before
+   authentication (declared `Content-Length` > `MAX_UPLOAD_MB` + 2 MB); `q` is case- and accent-insensitive;
+   PATCH with an empty `text_content` removes the text (`text_source = none`); `extract-text` keeps the existing
+   text when extraction yields none (only `ocr_status` changes).
+3. `docs/API.md` §8: 422 `careplan_permission_doctor_only` and 422 `validation_error` (past `expires_at`, or a
+   PATCH that leaves nothing shared) carry `details: [{field, message}]`; other codes: 404 `grant_not_found`,
+   404 `preparation_not_found`, 409 `preparation_not_ready`.
+4. `docs/API.md` §9: a revoked / expired grant gives 404 `no_active_grant` (from `services/access.py`), and an
+   unlisted document gives 404 `document_not_found`; unverified doctors get 403 `doctor_not_verified` on every
+   `/shared` endpoint, patients/admins 403 `forbidden_role` (both audited); the grantee's `GrantOut.preparations`
+   lists `ready` preparations only; shared `PreparationOut` also has `validation = null`; `disposition` is
+   accepted on `/shared/documents/{id}/file`.
+5. `services/access.py`: consider moving `sharing_service.ensure_grantee` (role + eligibility gate with an
+   audited denial, needed by `/shared` endpoints that target no patient) into `access.py` as
+   `require_eligible_grantee`, so every grant / eligibility rule lives in one module. It only calls
+   `access.GRANTEE_ROLES`, `access.is_eligible_grantee` and `audit.record_denied` today.
+6. `services/audit.py` `AuditAction`: the denial-only `attempted_action` values `shared.patient.list` and
+   `shared.access_history.view` are plain strings in `sharing_service`; add them to the catalogue if the
+   frontend maps action codes to labels.
+7. Deployment (nginx): set `client_max_body_size` to about `MAX_UPLOAD_MB` + 2 MB. The upload route also has a
+   hard 52 MiB `max_body_size`; above it Starlette answers a plain-text 413 instead of the JSON envelope.
+
 ## Known limitations
 
 _To be completed as the build progresses._
@@ -99,3 +129,22 @@ Backend core (2026-11-30):
   only logged.
 * Admin account views (`/admin/users`, user PATCH, doctor verification) withhold the patient profile (birth
   year, place, accessibility needs).
+
+Backend records (2026-11-30):
+
+* No antivirus scan of uploads; the original bytes are stored as uploaded (no re-encoding, no metadata
+  stripping). Type is checked by magic bytes, PDFs must open in PyMuPDF without a password, images must pass
+  Pillow `verify()` under an 89.5 MP pixel limit.
+* OCR needs a Tesseract binary with the `fra+eng` language data. It is not installed here, so images and
+  scanned PDFs get `ocr_status = unavailable` and the patient types the text. The real Tesseract call has only
+  been tested through a fake. Limits: 100 text-layer pages, 10 OCR pages, 200 000 characters;
+  `ExtractionResult.truncated` is not stored (no column).
+* FastAPI parses a multipart body before running dependencies. Uploads whose declared size is too large are
+  refused before parsing; a file between `MAX_UPLOAD_MB` and `MAX_UPLOAD_MB` + 2 MB is spooled, then refused
+  while it is read.
+* "One active grant per patient/grantee pair" is enforced in the service, not by a database constraint: two
+  simultaneous requests could both succeed.
+* Doctor search and the document `q` filter match in Python (accent-insensitive). This is fine for the
+  prototype's data volume but would need SQL full-text search at scale.
+* Deleting a document does not edit preparation inputs that list its id (`inputs.document_ids` is JSON).
+* `/shared/patients` is not audited (it lists only what the patient chose to share); per-patient views are.

@@ -161,6 +161,9 @@ Notice codes used: `synthetic_data`, `no_verified_match`, `nearby_results`, `ava
 | POST | `/documents/{id}/summarize` | – | **DocumentDetailOut** with `ai_summary` · 409 `no_text_available` · AI errors as §4 |
 
 Accepted files: PDF, JPEG, PNG, WEBP (checked by magic bytes, not by extension), max `MAX_UPLOAD_MB` (default 10).
+An upload whose declared size is already too large gets 413 `file_too_large` before the body is parsed; above a
+hard 52 MiB ceiling Starlette answers with a plain-text 413. `disposition` defaults to `inline`. Text extraction is
+capped (100 text pages, 10 OCR pages, 200 000 characters).
 
 ```ts
 DocumentOut { id; patient_id; title; category: DocumentCategory; document_date: string|null; notes: string|null;
@@ -236,6 +239,8 @@ TimelineEvent { type: "consultation"|"follow_up"|"appointment"|"reminder"|"docum
 ```
 WASSEL CARE never books a real appointment: appointments are the patient's own organisation records
 (`kind=patient_recorded`) or demo data (`simulated_demo`). The UI must say so.
+Clinician-provided items are read-only for patients: for care plans authored by a doctor and consultations with
+`source=clinician`, a patient may only change `status` (other edits or deletion → 403 `clinician_item_readonly`).
 
 ## 8. Sharing — patient side (`api/sharing.py`)
 
@@ -281,8 +286,12 @@ SharedPatientSummary { patient_id; full_name; birth_year: number|null; grant: Gr
 SharedPatientDetail  { patient_id; full_name; birth_year: number|null; governorate: string|null; city: string|null; grant: GrantOut }
 FollowUpOut { consultations: ConsultationOut[]; care_plans: CarePlanOut[]; appointments: AppointmentOut[] }
 ```
-Every successful read is audited (`shared.document.view`, `shared.document.download`, `shared.preparation.view`,
-`shared.followup.view`, `shared.patient.view`) and every refusal is audited with outcome `denied`.
+Every successful per-patient read is audited (`shared.document.view`, `shared.document.download`,
+`shared.preparation.view`, `shared.followup.view`, `shared.patient.view`) and every refusal is audited with outcome
+`denied`; the `/shared/patients` list itself is not audited. When the grant was revoked or has expired,
+`/shared/documents/{id}` answers 404 `no_active_grant`; a document outside an active grant answers 404
+`document_not_found`. Grantees see shared preparations with `inputs`, `ai_draft` and `validation` emptied, and the
+grant view lists only `ready` preparations. A past `expires_at`, or an edit that would leave nothing shared → 422.
 
 ## 10. Audit (`api/audit.py`)
 
