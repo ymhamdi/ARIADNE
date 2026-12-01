@@ -162,7 +162,10 @@ sees who accessed what in `/api/audit/mine` and can revoke at any time.
   generation) and one shared HTTP client (the model stays loaded; no reload per request).
 * Every output is parsed with Pydantic, then checked by deterministic validators; one retry on
   malformed output, then `502 ai_invalid_output`. Each call is logged in `ai_interactions`
-  (kind, model, prompt version, status, latency, input length + SHA-256 — **not** the raw medical text).
+  (kind, model, prompt version, status, latency, input length + SHA-256 — **not** the raw medical text). For
+  document summaries and consultation preparations, `output` holds statistics only (counts, grounding), never the
+  medical content; the navigator stores the validated criteria.
+* Every call uses the same `num_ctx` (4096): changing it makes Ollama reload the model (~30 s on the 6 GB GPU).
 * `GET /api/ai/status` reports reachability and whether the configured model is pulled.
 
 ## 7. Security boundaries (details in `docs/SECURITY.md`)

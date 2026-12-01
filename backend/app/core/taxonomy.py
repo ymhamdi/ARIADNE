@@ -289,11 +289,16 @@ def specialty_name_fr(code: str | None) -> str | None:
 
 def find_specialties_in_text(text: str) -> list[str]:
     """Specialty codes whose name/specialist title appears verbatim (whole words) in ``text``."""
-    norm = normalize_text(text)
+    # Longest terms first; a matched term is blanked out so its sub-terms cannot match again
+    # ("chirurgien dentiste" → dentistry only, not general surgery too).
+    padded = f" {normalize_text(text)} "
     found: list[str] = []
     for term, code in _SPECIALTY_TERMS:
-        if code not in found and contains_phrase(norm, term):
-            found.append(code)
+        needle = f" {term} "
+        if needle in padded:
+            padded = padded.replace(needle, " | ")
+            if code not in found:
+                found.append(code)
     return found
 
 

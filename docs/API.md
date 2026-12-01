@@ -143,6 +143,9 @@ AIMeta { model: string; prompt_version: string; latency_ms: number }
 NavigatorResponse { mode: "ai"|"structured"; interaction_id: number|null; criteria: SearchCriteria;
                     results: NavigatorResult[]; nearby_results: NavigatorResult[]; notices: Notice[]; ai: AIMeta|null }
 ```
+No search runs when the service is unknown or the request is out of scope; when the service is known but the place
+is missing/unrecognised, results are nationwide and `search_status` is `needs_more_information`. `interaction_id`
+is null in structured mode.
 Notice codes used: `synthetic_data`, `no_verified_match`, `nearby_results`, `availability_not_verified`,
 `emergency_info` (level `safety`, always present), `no_diagnosis`, `first_line_suggestion`, `out_of_scope`,
 `location_unresolved`.
@@ -201,6 +204,10 @@ PreparationValidation { items_total: number; items_rejected: number; warnings: s
 PreparationOut { id; patient_id; title; appointment_id: number|null; status: PreparationStatus; inputs: PreparationInputs;
                  ai_draft: PreparationContent|null; content: PreparationContent|null; ai: AIMeta|null;
                  validation: PreparationValidation|null; generated_at: string|null; created_at; updated_at }
+// Extra codes: 404 appointment_not_found / consultation_not_found, 409 preparation_empty /
+// preparation_inputs_empty (nothing to organise), 422 duplicate item ids. PATCH provenance rule: the server keeps
+// the stored origin of an existing item and sets edited=true when its text changes; new items are origin "patient".
+// Patient inputs the model skipped are re-added verbatim to the AI draft.
 PreparationCreate { title /*2–200*/; appointment_id?: number|null; inputs: PreparationInputs }
 PreparationUpdate { title?; appointment_id?; inputs?; content?: PreparationContent; status?: PreparationStatus }
 ```
