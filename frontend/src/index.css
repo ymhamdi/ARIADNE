@@ -1,0 +1,191 @@
+/*
+ * WASSEL CARE design tokens (docs/ARCHITECTURE.md §9.2) + base styles.
+ *
+ * Colour utilities generated from these tokens: bg-brand-900, text-ink-600, border-info-100, …
+ * Values marked "(spec)" are the exact architecture values; "(derived)" shades were added so that
+ * every common step exists and stays WCAG AA compliant. Contrast on white:
+ *   brand-600 4.8:1 · brand-700 6.7:1 · ink-600 6.0:1 · ink-700 8.6:1 · ink-500 4.2:1 (large text,
+ *   icons only) · ink-400 3.1:1 (form-control borders) · success 5.0:1 · warning 5.2:1 ·
+ *   danger 6.6:1 · info 6.5:1 · ai 6.9:1.
+ * Provenance colours (product feature, identical everywhere): patient = brand, document = info,
+ * consultation / clinician = success, AI = ai (violet), synthetic data = synthetic (amber, dashed).
+ */
+@import 'tailwindcss';
+
+@theme {
+  --font-sans:
+    'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans Arabic', Tahoma, sans-serif;
+
+  /* Brand — deep teal */
+  --color-brand-900: #0a3d40; /* (spec) sidebar, headings, dark surfaces */
+  --color-brand-800: #0d5155; /* (derived) hover on dark surfaces */
+  --color-brand-700: #10666a; /* (spec) hover / active */
+  --color-brand-600: #137f80; /* (spec) primary buttons, links */
+  --color-brand-500: #3a9b93; /* (derived) decorative only (3.3:1) */
+  --color-brand-200: #bfe9de; /* (derived) borders on mint surfaces */
+  --color-brand-100: #dcf4ee; /* (spec) soft mint backgrounds */
+  --color-brand-50: #f0faf7; /* (spec) selected rows, subtle backgrounds */
+
+  /* Mint accent */
+  --color-mint-300: #9fe0cb; /* (spec) accents, focus halos on dark surfaces */
+  --color-mint-200: #c4ecdf; /* (derived) */
+  --color-mint-100: #e3f6ef; /* (derived) */
+
+  /* Ink — text and neutral greys */
+  --color-ink-900: #14262a; /* (spec) primary text */
+  --color-ink-800: #273b3f; /* (derived) */
+  --color-ink-700: #3a4f53; /* (spec) strong secondary text */
+  --color-ink-600: #52676b; /* (derived) secondary text, hints (AA on white) */
+  --color-ink-500: #6b7f83; /* (spec) icons, large text, placeholders */
+  --color-ink-400: #869699; /* (derived) form-control borders (3:1 on white) */
+  --color-ink-300: #b8c6c8; /* (spec) dividers on grey surfaces */
+  --color-ink-200: #d9e2e3; /* (spec) card borders */
+  --color-ink-100: #edf2f2; /* (spec) subtle fills */
+  --color-ink-50: #f7fafa; /* (spec) app background */
+
+  /* Semantic */
+  --color-success: #157f54; /* (spec) */
+  --color-success-700: #0f6141;
+  --color-success-100: #d3ede0;
+  --color-success-50: #eef8f3;
+  --color-warning: #a15c07; /* (spec) */
+  --color-warning-700: #7c4705;
+  --color-warning-100: #f8e4c6;
+  --color-warning-50: #fdf6ec;
+  --color-danger: #b42318; /* (spec) */
+  --color-danger-700: #8e1b12;
+  --color-danger-100: #f9dad6;
+  --color-danger-50: #fdf2f1;
+  --color-info: #1d5fa8; /* (spec) */
+  --color-info-700: #164a83;
+  --color-info-100: #d7e5f6;
+  --color-info-50: #eff5fc;
+
+  /* AI-generated / AI-organised content — provenance violet */
+  --color-ai: #5b47b8; /* (spec) */
+  --color-ai-700: #46368f;
+  --color-ai-100: #e4dff7;
+  --color-ai-50: #f4f2fc;
+
+  /* Synthetic / demo data — amber, always shown with a dashed border */
+  --color-synthetic: #b7791f;
+  --color-synthetic-800: #7a4d00;
+  --color-synthetic-100: #fcecc8;
+  --color-synthetic-50: #fff8e6;
+
+  --shadow-card: 0 1px 2px 0 rgb(10 61 64 / 0.05), 0 1px 3px 0 rgb(10 61 64 / 0.07);
+  --shadow-raised: 0 4px 12px -2px rgb(10 61 64 / 0.1), 0 2px 4px -2px rgb(10 61 64 / 0.08);
+  --shadow-overlay: 0 24px 48px -12px rgb(10 61 64 / 0.28), 0 8px 16px -8px rgb(10 61 64 / 0.16);
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-up: slide-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in-start: slide-in-start 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in-end: slide-in-end 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-progress: progress 1.2s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes slide-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes slide-in-start {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes slide-in-end {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-ink-50);
+    color: var(--color-ink-900);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Visible focus for keyboard users everywhere; dark surfaces switch to the mint halo. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+  .surface-dark :focus-visible {
+    outline-color: var(--color-mint-300);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "nav": {
+    "mainLabel": "التنقل الرئيسي",
+    "mobileLabel": "تنقل سريع",
+    "dashboard": "لوحة القيادة",
+    "navigator": "المرشد الذكي",
+    "directory": "الدليل",
+    "documents": "الوثائق",
+    "preparations": "التحضيرات",
+    "care": "المتابعة",
+    "sharing": "المشاركة",
+    "profile": "الملف الشخصي",
+    "sharedPatients": "المرضى المشاركون",
+    "users": "المستخدمون",
+    "centers": "الدليل الصحي",
+    "audit": "سجل التدقيق",
+    "more": "المزيد",
+    "moreTitle": "كل الأقسام",
+    "short": {
+      "dashboard": "الرئيسية",
+      "navigator": "المرشد",
+      "directory": "الدليل",
+      "documents": "الوثائق",
+      "preparations": "التحضيرات",
+      "care": "المتابعة",
+      "sharing": "المشاركة",
+      "profile": "الملف",
+      "sharedPatients": "المرضى",
+      "users": "المستخدمون",
+      "centers": "الدليل",
+      "audit": "التدقيق"
+    },
+    "skipToContent": "الانتقال إلى المحتوى الرئيسي",
+    "login": "تسجيل الدخول",
+    "register": "إنشاء حساب",
+    "logout": "تسجيل الخروج",
+    "mySpace": "فضائي",
+    "myProfile": "ملفي الشخصي",
+    "backHome": "العودة إلى الصفحة الرئيسية"
+  },
+  "space": {
+    "patient": "فضاء المريض",
+    "doctor": "فضاء الطبيب",
+    "caregiver": "فضاء المرافق",
+    "admin": "الإدارة"
+  },
+  "language": {
+    "label": "اللغة",
+    "fr": "Français",
+    "en": "English",
+    "ar": "العربية (تجريبي)",
+    "short": {
+      "fr": "FR",
+      "en": "EN",
+      "ar": "AR"
+    }
+  }
+}

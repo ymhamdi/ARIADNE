@@ -1,0 +1,441 @@
+{
+  "app": {
+    "name": "WASSEL CARE",
+    "tagline": "From finding the right care to maintaining continuous care",
+    "prototype": "HackNHeal 2026 prototype",
+    "homeLink": "WASSEL CARE — home"
+  },
+  "nav": {
+    "mainLabel": "Main navigation",
+    "mobileLabel": "Quick navigation",
+    "dashboard": "Dashboard",
+    "navigator": "AI Navigator",
+    "directory": "Directory",
+    "documents": "Documents",
+    "preparations": "Preparations",
+    "care": "Follow-up",
+    "sharing": "Sharing",
+    "profile": "Profile",
+    "sharedPatients": "Shared patients",
+    "users": "Users",
+    "centers": "Health directory",
+    "audit": "Audit log",
+    "more": "More",
+    "moreTitle": "All sections",
+    "short": {
+      "dashboard": "Home",
+      "navigator": "Navigator",
+      "directory": "Directory",
+      "documents": "Documents",
+      "preparations": "Preparations",
+      "care": "Follow-up",
+      "sharing": "Sharing",
+      "profile": "Profile",
+      "sharedPatients": "Patients",
+      "users": "Users",
+      "centers": "Directory",
+      "audit": "Audit"
+    },
+    "skipToContent": "Skip to main content",
+    "login": "Sign in",
+    "register": "Create an account",
+    "logout": "Sign out",
+    "mySpace": "My space",
+    "myProfile": "My profile",
+    "backHome": "Back to home"
+  },
+  "space": {
+    "patient": "Patient space",
+    "doctor": "Doctor space",
+    "caregiver": "Caregiver space",
+    "admin": "Administration"
+  },
+  "userMenu": {
+    "open": "Account menu",
+    "signedInAs": "Signed in as"
+  },
+  "language": {
+    "label": "Language",
+    "fr": "Français",
+    "en": "English",
+    "ar": "العربية (beta)",
+    "short": {
+      "fr": "FR",
+      "en": "EN",
+      "ar": "AR"
+    }
+  },
+  "safety": {
+    "label": "Safety notice",
+    "notice": "WASSEL CARE is a healthcare navigation and coordination prototype, not a medical device. It cannot assess urgency.",
+    "emergency": "Emergency: 190 (SAMU)",
+    "emergencyCall": "Call 190 (SAMU)",
+    "title": "In an emergency, call 190 (SAMU)",
+    "prominentBody": "WASSEL CARE is a healthcare navigation and coordination prototype. It is not a medical device: it does not diagnose, cannot assess how urgent your situation is and does not replace a healthcare professional."
+  },
+  "synthetic": {
+    "label": "Fictional data",
+    "short": "Demo",
+    "description": "Demonstration data invented for the prototype: neither a real facility nor a real patient."
+  },
+  "provenance": {
+    "srPrefix": "Origin:",
+    "patient": {
+      "label": "Entered by the patient",
+      "short": "Patient",
+      "description": "Information entered by the patient themselves."
+    },
+    "document": {
+      "label": "Extracted from a document",
+      "short": "Document",
+      "description": "Information extracted from a medical document, with a quote verified in its text."
+    },
+    "consultation": {
+      "label": "Past consultation",
+      "short": "Consultation",
+      "description": "Information from a recorded consultation."
+    },
+    "clinician": {
+      "label": "Healthcare professional",
+      "short": "Clinician",
+      "description": "Information written by a healthcare professional."
+    },
+    "ai": {
+      "label": "AI-generated",
+      "short": "AI",
+      "description": "Content generated or organised by the local AI. Review it: it does not replace a healthcare professional's opinion."
+    }
+  },
+  "verification": {
+    "center": {
+      "synthetic_demo": "Fictional data",
+      "unverified": "Not verified",
+      "verified": "Verified",
+      "rejected": "Rejected"
+    },
+    "centerDescription": {
+      "synthetic_demo": "Fictional facility created for the demonstration.",
+      "unverified": "Information not yet verified by an administrator.",
+      "verified": "Information verified by an administrator.",
+      "rejected": "Information rejected during verification."
+    },
+    "doctor": {
+      "pending": "Verification pending",
+      "verified": "Verified doctor",
+      "rejected": "Verification refused"
+    },
+    "doctorDescription": {
+      "pending": "Doctor account awaiting verification by an administrator.",
+      "verified": "Doctor account verified by an administrator.",
+      "rejected": "Verification of this doctor account was refused."
+    },
+    "verifiedOn": "Verified on {{date}}"
+  },
+  "aiStatus": {
+    "label": "AI status",
+    "checking": "Checking the AI…",
+    "connected": "Local AI connected",
+    "unavailable": "AI unavailable",
+    "modelMissing": "Model not installed",
+    "model": "Model: {{model}}"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "delete": "Delete",
+    "edit": "Edit",
+    "retry": "Try again",
+    "back": "Back",
+    "continue": "Continue",
+    "previous": "Previous",
+    "next": "Next",
+    "add": "Add",
+    "search": "Search",
+    "reload": "Reload the page",
+    "open": "Open",
+    "download": "Download",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "dismiss": "Dismiss notification"
+  },
+  "ui": {
+    "loading": "Loading…",
+    "optional": "optional",
+    "requiredMark": "required field",
+    "notAvailable": "Information not available",
+    "yes": "Yes",
+    "no": "No",
+    "toastRegion": "Notifications",
+    "errorCode": "Code: {{code}}",
+    "pagination": {
+      "label": "Pagination",
+      "range": "{{from}}–{{to}} of {{total}}",
+      "empty": "No results",
+      "page": "Page {{page}} of {{pages}}"
+    },
+    "table": {
+      "empty": "No data to display."
+    }
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "generic": "An unexpected error occurred. Please try again.",
+    "network": "The WASSEL CARE server cannot be reached. Check your internet connection and try again.",
+    "timeout": "The server is taking too long to respond. Please try again in a moment.",
+    "cancelled": "The request was cancelled.",
+    "badRequest": "The request could not be processed.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "forbidden": "You are not allowed to perform this action.",
+    "notFound": "Item not found.",
+    "conflict": "This action conflicts with the current state of the data.",
+    "tooLarge": "The file is too large.",
+    "unsupportedType": "This file type is not supported.",
+    "validation": "Some information is invalid. Please check the form.",
+    "tooManyRequests": "Too many attempts. Wait a few minutes before trying again.",
+    "server": "The server ran into a problem. Please try again later.",
+    "unavailable": "The service is temporarily unavailable. Please try again later.",
+    "routeTitle": "This page could not be displayed",
+    "routeDescription": "A technical problem prevents the display. Reload the page; if the problem persists, go back to the home page.",
+    "sessionTitle": "Your session cannot be checked",
+    "sessionDescription": "The server is not responding. Your information cannot be displayed for now."
+  },
+  "placeholder": {
+    "title": "Page under construction",
+    "description": "This section will be available in a future version of the prototype."
+  },
+  "notFound": {
+    "code": "Error 404",
+    "title": "Page not found",
+    "description": "The requested address does not exist or is no longer available.",
+    "backToSpace": "Back to my space"
+  },
+  "pwa": {
+    "updateAvailable": "A new version of WASSEL CARE is available.",
+    "updateNow": "Update",
+    "later": "Later"
+  },
+  "enum": {
+    "Role": {
+      "patient": "Patient",
+      "doctor": "Doctor",
+      "caregiver": "Caregiver",
+      "admin": "Administrator"
+    },
+    "DoctorVerification": {
+      "pending": "Awaiting verification",
+      "verified": "Verified",
+      "rejected": "Refused"
+    },
+    "CenterVerification": {
+      "synthetic_demo": "Fictional data",
+      "unverified": "Not verified",
+      "verified": "Verified",
+      "rejected": "Rejected"
+    },
+    "CenterType": {
+      "public_hospital": "Public hospital",
+      "private_clinic": "Private clinic",
+      "primary_care_center": "Primary care centre",
+      "medical_office": "Medical office",
+      "laboratory": "Medical laboratory",
+      "imaging_center": "Imaging centre"
+    },
+    "ServiceType": {
+      "consultation": "Consultation",
+      "laboratory_test": "Laboratory test",
+      "imaging": "Imaging",
+      "follow_up_program": "Follow-up programme",
+      "other": "Other"
+    },
+    "PreferenceCode": {
+      "public_transport": "Public transport access",
+      "wheelchair_access": "Wheelchair access",
+      "telemedicine": "Teleconsultation",
+      "cnam_convention": "CNAM agreement",
+      "parking": "Parking",
+      "language_ar": "Language: Arabic",
+      "language_fr": "Language: French",
+      "language_en": "Language: English"
+    },
+    "DocumentCategory": {
+      "medical_report": "Medical report",
+      "lab_result": "Lab result",
+      "prescription": "Prescription",
+      "exam_report": "Examination report",
+      "other": "Other document"
+    },
+    "TextSource": {
+      "none": "No text",
+      "manual": "Entered manually",
+      "pdf_text": "PDF text",
+      "ocr": "Character recognition (OCR)"
+    },
+    "OcrStatus": {
+      "not_needed": "Not needed",
+      "done": "Done",
+      "unavailable": "Unavailable",
+      "failed": "Failed",
+      "no_text_found": "No text found"
+    },
+    "ConsultationStatus": {
+      "planned": "Planned",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    },
+    "RecordSource": {
+      "patient": "Patient",
+      "clinician": "Healthcare professional"
+    },
+    "CarePlanStatus": {
+      "active": "Active",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "AppointmentStatus": {
+      "planned": "Planned",
+      "confirmed": "Confirmed",
+      "done": "Done",
+      "cancelled": "Cancelled",
+      "missed": "Missed"
+    },
+    "AppointmentKind": {
+      "patient_recorded": "Recorded by the patient",
+      "simulated_demo": "Demonstration (simulated)"
+    },
+    "PreparationStatus": {
+      "draft": "Draft",
+      "ready": "Ready"
+    },
+    "PrepOrigin": {
+      "patient": "Patient",
+      "document": "Document",
+      "consultation": "Past consultation",
+      "ai": "AI"
+    },
+    "GrantStatus": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    },
+    "AIKind": {
+      "navigator": "AI Navigator",
+      "document_summary": "Document summary",
+      "consultation_prep": "Consultation preparation"
+    },
+    "AIStatus": {
+      "ok": "Succeeded",
+      "invalid_output": "Invalid output",
+      "unavailable": "Unavailable",
+      "timeout": "Timed out",
+      "error": "Error"
+    },
+    "AuditOutcome": {
+      "success": "Succeeded",
+      "denied": "Denied",
+      "error": "Error"
+    },
+    "Language": {
+      "fr": "French",
+      "en": "English",
+      "ar": "Arabic"
+    },
+    "TimelineEventType": {
+      "consultation": "Consultation",
+      "follow_up": "Follow-up",
+      "appointment": "Appointment",
+      "reminder": "Reminder",
+      "document": "Document"
+    }
+  },
+  "landing": {
+    "metaTitle": "Home",
+    "eyebrow": "HackNHeal 2026 · Track 03 — Healthcare access and care coordination",
+    "title": "From the right care to continuous care.",
+    "lead": "WASSEL CARE helps you find a suitable health service from verifiable criteria, then keeps your documents, consultation preparations and follow-up in one place — shared only with the people you choose.",
+    "ctaRegister": "Create an account",
+    "ctaLogin": "I already have an account",
+    "ctaSpace": "Go to my space",
+    "trust": {
+      "synthetic": "Fictional data only",
+      "localAi": "Local AI, no external service",
+      "notDevice": "Not a medical device"
+    },
+    "flow": {
+      "title": "How the AI Navigator answers",
+      "step1Title": "You describe what you need",
+      "step1Example": "“I am looking for a cardiologist in Tunis, reachable by metro.”",
+      "step2Title": "The AI only extracts criteria",
+      "criteriaService": "Specialty: cardiology",
+      "criteriaLocation": "Location: Tunis",
+      "criteriaPreference": "Public transport access",
+      "step3Title": "The directory answers, without AI",
+      "step3Body": "The search runs in the database. Each result shows which stored field matches which criterion, with the facility's source and verification status.",
+      "caption": "Illustrative example: no facility is named."
+    },
+    "areas": {
+      "title": "Two needs, one platform",
+      "subtitle": "The care journey does not stop at the first appointment.",
+      "access": {
+        "badge": "Access to care",
+        "title": "Find the right care",
+        "intro": "A health directory where every piece of information has a source and a verification status.",
+        "criteria": "Describe your need in your own words: the AI turns it into search criteria, without diagnosing.",
+        "directory": "Results come only from the directory: nothing is invented and every facility shows its source.",
+        "reasons": "Every match is explained by the stored information: specialty, location, accessibility, CNAM agreement…",
+        "availability": "Availability is shown as verified only when a verification date exists."
+      },
+      "continuity": {
+        "badge": "Continuity of care",
+        "title": "Keep care continuous",
+        "intro": "Your health information organised, and shared only if you decide so.",
+        "documents": "Your medical documents in one place, encrypted at rest, with summaries whose every point quotes the document.",
+        "preparation": "Prepare your consultations: symptoms, questions and documents organised, every line tagged with its origin.",
+        "followup": "Follow your consultations, appointments, reminders and the follow-up instructions written by your doctors.",
+        "sharing": "Share only what you choose, with an expiry date, revocation at any time and an access log."
+      }
+    },
+    "safeAi": {
+      "title": "A supervised and verifiable AI",
+      "subtitle": "The AI helps organise information. It never makes a medical decision.",
+      "local": {
+        "title": "Local AI",
+        "body": "The language model runs on the platform's server: your texts are not sent to an external AI service."
+      },
+      "closed": {
+        "title": "Closed vocabulary",
+        "body": "AI answers follow a strict schema and a closed list of specialties: it cannot invent a service."
+      },
+      "quotes": {
+        "title": "Verified quotes",
+        "body": "Every point of a summary relies on an exact quote, checked automatically in the document's text."
+      },
+      "noDecision": {
+        "title": "No medical decision",
+        "body": "No diagnosis, no urgency assessment, no prescription and no treatment change."
+      },
+      "explicit": {
+        "title": "Explicit failure",
+        "body": "If the AI is unavailable, the platform says so and offers a classic search. No result is invented."
+      },
+      "origin": {
+        "title": "Origin always visible",
+        "body": "Every piece of information shows where it comes from:"
+      }
+    },
+    "demo": {
+      "title": "Demo accounts (fictional data)",
+      "description": "Fictional accounts created to demonstrate the prototype.",
+      "password": "Password: see the README",
+      "useAccount": "Use this account",
+      "useAccountFor": "Use the {{role}} account"
+    }
+  },
+  "footer": {
+    "tagline": "Prototype built for the HackNHeal 2026 hackathon (Android Club INSAT × Symbio INSAT).",
+    "data": "All data displayed is fictional.",
+    "legal": "Prototype designed with Tunisian Organic Law No. 2004-63 on personal data protection in mind. No certification is claimed.",
+    "rights": "© 2026 WASSEL CARE"
+  }
+}

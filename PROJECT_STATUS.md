@@ -28,7 +28,7 @@ _Last updated: 2026-11-29 (project start)._
 | 15 | Admin dashboard statistics | Tested | 2026-11-30, `test_stats_on_a_small_fixture`: every `AdminStats` number checked (users by role, pending doctors, active centres by verification, active services, documents, active grants, AI ok / failed / average latency per kind, 7 Tunisia-local audit days with denied counts) and no document text in the response. | Backend core |
 | 16 | Database migrations (Alembic) on SQLite and PostgreSQL | Not started | | Database |
 | 17 | Synthetic seed data + demo accounts + demo documents | Not started | | Database |
-| 18 | Frontend foundation (design system, shell, auth, API layer, i18n, PWA) | Not started | | Frontend foundation |
+| 18 | Frontend foundation (design system, shell, auth, API layer, i18n, PWA) | Implemented + tested (frontend only; not yet run against the real backend) | 2026-12-01, `frontend/`: `npm run typecheck` exit 0 · `npm test` 5 files / 34 tests passed (`src/test/{http,RequireAuth,LoginPage,ProvenanceBadge,i18n}.test.*`) · `npm run build` exit 0 (main JS 581 kB / 185 kB gzip, PWA precache 49 entries, `sw.js` generated, no runtime caching of `/api`) · headless-Edge screenshots of `/`, `/login`, `/register` at 390×844 and 1366×900 (0 px horizontal overflow) in `e2e-artifacts/foundation/` | Frontend foundation |
 | 19 | Patient UI (dashboard, navigator, directory/map, documents, preparations) | Not started | | Frontend patient |
 | 20 | Care, sharing, doctor/caregiver and admin UI | Not started | | Frontend care & pro |
 | 21 | Docker Compose deployment | Not started | | Lead / Database |
@@ -51,6 +51,12 @@ _Last updated: 2026-11-29 (project start)._
 ## Contract change requests
 
 _Agents: append requests here (file, change, reason). The lead applies them._
+
+- **Frontend foundation, 2026-12-01 — `docs/API.md` ambiguities (frontend follows the literal reading, please confirm):**
+  1. `ConsultationUpdate`, `CarePlanUpdate`, `AppointmentUpdate`, `ReminderUpdate` are used but not defined → typed as `Partial<…Create>`; `ReminderUpdate` also gets `is_done?: boolean` (the only way to mark a reminder done). Please define them in §7.
+  2. `DELETE /users/me` does not say which status/code a wrong password returns → the UI shows the server message; that request never ends the session on 401.
+  3. 401 codes for an expired/invalid token are not listed → any 401 on a request that carried a token (except `invalid_credentials`) logs the user out.
+  4. `GET /directory/centers` returns `Page[CenterOut]` (API.md) while ARCHITECTURE §8 says only admin/audit lists are paginated → frontend follows API.md (`Page`).
 
 From Backend core (2026-11-30):
 
@@ -108,6 +114,22 @@ From Backend records (2026-11-30):
    frontend maps action codes to labels.
 7. Deployment (nginx): set `client_max_body_size` to about `MAX_UPLOAD_MB` + 2 MB. The upload route also has a
    hard 52 MiB `max_body_size`; above it Starlette answers a plain-text 413 instead of the JSON envelope.
+
+From Database (2026-12-01) — Backend core #6 and Backend records #7 are applied in `docker-compose.yml`,
+`backend/Dockerfile` (uvicorn `--proxy-headers --forwarded-allow-ips='*'`, backend reachable only through
+nginx) and `frontend/nginx.conf` (`client_max_body_size 12m` on `/api`, JSON 413 envelope):
+
+1. `backend/requirements.txt`: pin `tzdata` (installed in the venv but not declared). On Windows,
+   `zoneinfo.ZoneInfo("Africa/Tunis")` (`app.core.time`) has no system database and fails without it;
+   `scripts/dev_postgres.py` also copies it into the pgserver wheel, which ships without PostgreSQL's
+   time-zone files.
+2. `app/core/config.py`: treat an EMPTY `JWT_SECRET_KEY` as insecure (`uses_insecure_jwt_secret` and the
+   production check). `.env.example` leaves secrets empty by design (filled by `bootstrap_env.py`); a
+   hand-copied `.env` would today sign tokens with an empty key and log no warning.
+3. `docs/ARCHITECTURE.md` §10: add `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` (compose `db` service
+   and `dev_postgres.py`; `DATABASE_URL` in `.env.example` references them with `${...}`, expanded by
+   python-dotenv and by docker compose). §11: `docker-compose.yml` and `.env.example` were handed to the
+   Database workstream for this build.
 
 ## Known limitations
 
