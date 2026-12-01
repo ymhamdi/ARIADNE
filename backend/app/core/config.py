@@ -101,7 +101,8 @@ class Settings(BaseSettings):
 
     @property
     def uses_insecure_jwt_secret(self) -> bool:
-        return self.jwt_secret_key == INSECURE_JWT_SECRET
+        """Default, empty or short secrets are insecure (refused in production, else warned)."""
+        return self.jwt_secret_key == INSECURE_JWT_SECRET or len(self.jwt_secret_key) < 32
 
 
 @lru_cache

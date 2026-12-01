@@ -17,3 +17,5 @@ cryptography==50.0.2
 pymupdf==2.2
 pillow==13.0.0
 pytesseract==0.3.13
+# IANA time zones for zoneinfo("Africa/Tunis") on Windows and slim containers.
+tzdata==2026.6

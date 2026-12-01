@@ -1,0 +1,70 @@
+# WASSEL CARE - local deployment: PostgreSQL 16 + FastAPI backend + nginx serving the PWA.
+# Ollama runs on the HOST (GPU, model files): scripts/start-ollama.ps1 or `ollama serve`.
+#
+#   cd backend ; python scripts/bootstrap_env.py      # once: ../.env with random secrets
+#   docker compose up --build -d                       # http://localhost:8080
+#   docker compose exec backend python scripts/seed.py # synthetic demo data (not in production)
+#
+# Notes: the backend applies migrations at start-up; the API is reachable only through nginx
+# (/api); PostgreSQL is also published on 127.0.0.1:54329 for host tools (same address as
+# backend/scripts/dev_postgres.py, so DATABASE_URL in .env works for both).
+# On Linux hosts, make Ollama listen on the Docker bridge too: OLLAMA_HOST=0.0.0.0:11434.
+name: wassel-care
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wassel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run backend/scripts/bootstrap_env.py to create .env}
+      POSTGRES_DB: ${POSTGRES_DB:-wassel}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:54329:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Overrides the host-side values of .env for the container.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-wassel}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-wassel}
+      STORAGE_DIR: /data/storage
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - storage:/data/storage
+    expose:
+      - "8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    # Only nginx can reach port 8000 inside the compose network, so trusting its
+    # X-Forwarded-For gives login throttling and the audit log the real client IP.
+    command: >-
+      sh -c "alembic upgrade head
+      && exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+      --proxy-headers --forwarded-allow-ips='*'"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  storage:

@@ -264,7 +264,8 @@ A one-line medical disclaimer with the emergency number is present on every sign
 `ENVIRONMENT`, `DATABASE_URL`, `JWT_SECRET_KEY`, `JWT_EXPIRE_MINUTES`, `DOCUMENT_ENCRYPTION_KEY`,
 `STORAGE_DIR`, `MAX_UPLOAD_MB`, `CORS_ORIGINS`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`,
 `OLLAMA_TIMEOUT_SECONDS`, `OLLAMA_KEEP_ALIVE`, `TESSERACT_CMD`, `OCR_LANGUAGES`, `LOGIN_MAX_ATTEMPTS`,
-`LOGIN_LOCKOUT_MINUTES`, `DEMO_PASSWORD` (seed only).
+`LOGIN_LOCKOUT_MINUTES`, `DEMO_PASSWORD` (seed only), `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`
+(docker-compose / embedded PostgreSQL). `scripts/bootstrap_env.py` creates `.env` with random secrets.
 
 ## 11. Code ownership during the parallel build
 
@@ -274,7 +275,7 @@ Each workstream edits **only** its files. Shared contract files are changed only
 | Workstream | Owns |
 |---|---|
 | Lead / integration | `backend/app/{main.py, core/*, database/*, models/*, schemas/*, api/deps.py, api/router.py}`, `backend/app/services/{access.py, audit.py, directory_service.py}`, `backend/tests/conftest.py`, `backend/tests/factories.py`, `docs/ARCHITECTURE.md`, `docs/API.md`, `PROJECT_STATUS.md`, `CLAUDE.md`, `.claude/**`, `docker-compose.yml`, `.env.example` |
-| Database | `backend/migrations/**`, `backend/alembic.ini`, `backend/scripts/{seed.py, seed_data.py, make_demo_documents.py, bootstrap_env.py, dev_postgres.py}`, `backend/tests/test_migrations.py`, `backend/tests/test_seed.py`, `docs/DATABASE.md`, `backend/Dockerfile` |
+| Database & infrastructure (also `docker-compose.yml`, `.env.example`, Dockerfiles, `frontend/nginx.conf`, handed over by the lead) | `backend/migrations/**`, `backend/alembic.ini`, `backend/scripts/{seed.py, seed_data.py, make_demo_documents.py, bootstrap_env.py, dev_postgres.py}`, `backend/tests/test_migrations.py`, `backend/tests/test_seed.py`, `docs/DATABASE.md`, `backend/Dockerfile` |
 | Backend core | `backend/app/api/{auth.py, users.py, directory.py, admin.py, audit.py}`, `backend/app/services/{auth_service.py, user_service.py, admin_service.py, rate_limit.py}`, tests `test_auth.py`, `test_users.py`, `test_directory.py`, `test_admin.py`, `test_audit.py` |
 | Backend records | `backend/app/api/{documents.py, consultations.py, care.py, sharing.py, shared.py}`, `backend/app/services/{document_service.py, storage.py, text_extraction.py, care_service.py, sharing_service.py}`, tests `test_documents.py`, `test_care.py`, `test_sharing.py`, `test_shared_access.py` |
 | AI | `backend/app/ai/**`, `backend/app/api/{ai.py, navigator.py, preparations.py, document_ai.py}`, `backend/app/services/{navigator_service.py, preparation_service.py, summary_service.py}`, tests `test_ai_*.py`, `backend/scripts/eval_ai.py`, `docs/AI_DOCUMENTATION.md` |

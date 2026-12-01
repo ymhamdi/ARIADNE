@@ -1,0 +1,19 @@
+# Keep the image small and free of secrets, local data and dev tooling.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+tests/
+storage/
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+*.log
+requirements-dev.txt
