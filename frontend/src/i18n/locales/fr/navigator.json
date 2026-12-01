@@ -1,0 +1,124 @@
+{
+  "title": "Navigateur IA",
+  "description": "Décrivez le service de santé que vous cherchez. L'IA locale en extrait uniquement des critères ; les résultats viennent de l'annuaire, sans IA.",
+  "tabs": {
+    "label": "Mode de recherche",
+    "ai": "Avec l'IA",
+    "structured": "Par critères (sans IA)"
+  },
+  "query": {
+    "label": "Votre demande",
+    "hint": "Indiquez le type de service ou de professionnel, le lieu et vos préférences (accessibilité, transport, langue…). WASSEL CARE ne pose pas de diagnostic : il ne déduit pas une spécialité à partir de symptômes.",
+    "placeholder": "Ex. : Je cherche un cardiologue à Tunis accessible en métro",
+    "submit": "Rechercher avec l'IA",
+    "examplesLabel": "Essayez un exemple :",
+    "example1": "Je cherche un cardiologue à Tunis accessible en métro",
+    "example2": "Un pédiatre à Sfax conventionné CNAM",
+    "example3": "Laboratoire d'analyses à Sousse accessible en fauteuil roulant",
+    "example4": "Médecin généraliste à Bizerte qui parle français",
+    "privacy": "Votre texte est analysé par l'IA locale du serveur WASSEL CARE, sans service d'IA externe.",
+    "searching": "L'IA locale extrait les critères de votre demande… cela peut prendre jusqu'à une minute."
+  },
+  "validation": {
+    "queryMin": "Saisissez au moins 3 caractères.",
+    "queryMax": "Votre demande ne doit pas dépasser 500 caractères.",
+    "serviceRequired": "Choisissez une spécialité ou un type de service.",
+    "locationMax": "Le lieu ne doit pas dépasser 120 caractères."
+  },
+  "structured": {
+    "title": "Recherche par critères (sans IA)",
+    "intro": "Choisissez vous-même les critères : la recherche se fait directement dans l'annuaire, sans appel à l'IA.",
+    "specialty": "Spécialité",
+    "specialtyPlaceholder": "Choisir une spécialité…",
+    "serviceType": "Type de service",
+    "serviceTypePlaceholder": "Tous les types de service",
+    "location": "Lieu",
+    "locationHint": "Gouvernorat ou ville de Tunisie (ex. : Tunis, Sfax, La Marsa). Laissez vide pour chercher partout.",
+    "preferences": "Préférences",
+    "preferencesHint": "Les établissements dont l'information est inconnue restent affichés avec la mention « Information non disponible ».",
+    "submit": "Rechercher dans l'annuaire",
+    "searching": "Recherche dans l'annuaire…",
+    "referenceError": "La liste des spécialités n'a pas pu être chargée."
+  },
+  "aiErrors": {
+    "fallbackTitle": "Recherche par critères (sans IA)",
+    "fallbackIntro": "Vous pouvez chercher sans IA : choisissez vous-même la spécialité, le lieu et vos préférences.",
+    "useStructured": "Recherche par critères (sans IA)",
+    "noFakeResults": "Aucun résultat n'a été inventé à la place de l'IA.",
+    "ai_unavailable": {
+      "title": "L'IA locale est indisponible",
+      "body": "Le service d'IA du serveur (Ollama) ne répond pas."
+    },
+    "ai_model_missing": {
+      "title": "Le modèle d'IA n'est pas installé",
+      "body": "Le serveur d'IA répond, mais le modèle configuré n'y est pas installé."
+    },
+    "ai_timeout": {
+      "title": "L'IA a mis trop de temps à répondre",
+      "body": "Réessayez dans un instant ou continuez sans IA."
+    },
+    "ai_invalid_output": {
+      "title": "Réponse de l'IA rejetée",
+      "body": "La réponse de l'IA ne respectait pas le format attendu : les contrôles automatiques l'ont rejetée au lieu de l'afficher."
+    },
+    "timeout": {
+      "title": "L'IA a mis trop de temps à répondre",
+      "body": "Le délai d'attente a été dépassé. Réessayez dans un instant ou continuez sans IA."
+    },
+    "generic": {
+      "title": "La recherche a échoué"
+    }
+  },
+  "results": {
+    "regionLabel": "Résultats de la recherche",
+    "announce_one": "{{count}} établissement trouvé.",
+    "announce_other": "{{count}} établissements trouvés.",
+    "title_one": "{{count}} établissement correspondant",
+    "title_other": "{{count}} établissements correspondants",
+    "nearbyTitle": "À proximité, hors du lieu demandé",
+    "nearbyIntro": "Ces établissements sont situés en dehors du lieu demandé ; la distance est une estimation à vol d'oiseau.",
+    "emptyTitle": "Aucun établissement de l'annuaire ne correspond",
+    "emptyDescription": "Essayez d'élargir le lieu ou de retirer une préférence. Aucun établissement n'est inventé.",
+    "mapTitle": "Carte des résultats",
+    "modeAi": "Critères extraits par l'IA",
+    "modeStructured": "Critères choisis par vous",
+    "newSearch": "Nouvelle recherche"
+  },
+  "criteria": {
+    "title": "Critères de recherche",
+    "aiExtracted": "Extrait par l'IA",
+    "service": "Service",
+    "location": "Lieu",
+    "preferences": "Préférences",
+    "none": "Non précisé",
+    "locationUnresolved": "non reconnu",
+    "governorates": "Gouvernorat(s) recherché(s) : {{list}}",
+    "status": {
+      "ready": "Critères complets",
+      "needs_more_information": "Informations manquantes",
+      "out_of_scope": "Hors du champ du navigateur"
+    },
+    "missingTitle": "Pour affiner la recherche",
+    "refine": "Compléter les critères (sans IA)",
+    "aiMeta": "Modèle {{model}} · {{seconds}} s · prompt {{version}}",
+    "aiMetaLabel": "Détails techniques de l'IA"
+  },
+  "notices": {
+    "label": "Informations importantes",
+    "call190": "Appeler le 190 (SAMU)",
+    "firstLineAction": "Chercher un médecin généraliste",
+    "firstLineActionAt": "Chercher un médecin généraliste à {{location}}"
+  },
+  "result": {
+    "distance": "≈ {{km}} km à vol d'oiseau (estimation)",
+    "outsideLocation": "Hors du lieu demandé",
+    "matchTitle": "Pourquoi cet établissement ?",
+    "matched": "Correspond",
+    "notMatched": "Ne correspond pas",
+    "unknown": "Information non disponible",
+    "showOnMap": "Voir sur la carte",
+    "recordAppointment": "Noter un rendez-vous",
+    "recordAppointmentHint": "WASSEL CARE ne réserve pas : prenez rendez-vous auprès de l'établissement, puis notez-le dans votre suivi.",
+    "matchedServices": "Services correspondants"
+  }
+}

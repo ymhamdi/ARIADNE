@@ -1,0 +1,41 @@
+{
+  "dashboard": {
+    "title": "Tableau de bord",
+    "greeting": "Bonjour {{name}}",
+    "intro": "Retrouvez vos prochaines échéances, vos documents récents et les raccourcis vers vos outils.",
+    "quickActions": "Actions rapides",
+    "actions": {
+      "navigator": "Trouver un service de santé",
+      "navigatorHint": "Décrivez votre besoin, l'annuaire répond.",
+      "document": "Ajouter un document",
+      "documentHint": "Compte rendu, analyse, ordonnance…",
+      "preparation": "Préparer une consultation",
+      "preparationHint": "Motif, symptômes, questions."
+    },
+    "upcoming": {
+      "title": "Prochaines échéances",
+      "description": "Rendez-vous, suivis et rappels à venir.",
+      "empty": "Aucune échéance à venir.",
+      "seeAll": "Voir tout le suivi",
+      "simulated": "Simulé (démo)",
+      "notBooked": "WASSEL CARE ne réserve aucun rendez-vous : ces éléments sont vos propres notes ou des données de démonstration."
+    },
+    "documents": {
+      "title": "Documents récents",
+      "empty": "Aucun document pour le moment.",
+      "seeAll": "Voir tous les documents"
+    },
+    "stats": {
+      "documents": "Documents",
+      "preparations": "Préparations prêtes",
+      "preparationsHint": "{{count}} au total",
+      "shares": "Partages actifs",
+      "sharesHint": "Gérer les accès",
+      "unavailable": "—"
+    },
+    "ai": {
+      "title": "Assistant IA local",
+      "description": "L'IA aide à organiser l'information ; elle ne prend aucune décision médicale."
+    }
+  }
+}

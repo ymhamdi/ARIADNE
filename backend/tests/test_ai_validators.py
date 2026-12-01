@@ -260,7 +260,9 @@ def test_check_prep_item_reference_and_origin_rules() -> None:
         is None
     )
     assert check(section="gaps", origin=PrepOrigin.patient) == "origin_mismatch"
-    assert check(section="gaps", origin=PrepOrigin.ai, refs=()) is None
+    # a gap may name a clinical element only if it comes from the inputs it references
+    assert check(section="gaps", origin=PrepOrigin.ai, refs=()) == "ungrounded_gap"
+    assert check(section="gaps", origin=PrepOrigin.ai, refs=("S1",)) is None
     assert check(text="Prenez 2 comprimés par jour") == "forbidden_treatment"
     # the patient's own question is reported wording, not advice
     assert check(section="questions", refs=("Q1",), text="Faut-il arrêter le sirop ?") is None
@@ -316,3 +318,38 @@ def test_unsent_patient_inputs_are_kept_verbatim() -> None:
     assert len(content.symptoms) == 15 and len(content.questions) == 15
     assert set(unsent) <= set(stats["auto_added"])
     assert isinstance(sources[0], PrepSource)
+
+
+def test_gap_items_cannot_introduce_unmentioned_clinical_elements() -> None:
+    """Regression: the real model wrote a gap about a cough nobody had mentioned."""
+    from app.ai.validators import check_prep_item
+    from app.models.enums import PrepOrigin
+
+    sources = {"S1": "Fatigue depuis deux semaines", "Q1": "Dois-je refaire un bilan ?"}
+    invented = check_prep_item(
+        section="gaps",
+        origin=PrepOrigin.ai,
+        refs=[],
+        quote=None,
+        text="Date de début de la toux non précisée",
+        sources=sources,
+    )
+    assert invented == "ungrounded_gap"
+    grounded = check_prep_item(
+        section="gaps",
+        origin=PrepOrigin.ai,
+        refs=["S1"],
+        quote=None,
+        text="Intensité de la fatigue non précisée",
+        sources=sources,
+    )
+    assert grounded is None
+    generic = check_prep_item(
+        section="gaps",
+        origin=PrepOrigin.ai,
+        refs=[],
+        quote=None,
+        text="Liste des traitements en cours non précisée",
+        sources=sources,
+    )
+    assert generic is None

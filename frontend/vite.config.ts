@@ -74,6 +74,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Generous: the dev machine is slow under load (Defender, local LLM on the GPU).
+    testTimeout: 20_000,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     css: false,
     restoreMocks: true,

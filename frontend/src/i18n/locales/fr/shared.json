@@ -1,0 +1,157 @@
+{
+  "dashboard": {
+    "titleDoctor": "Patients qui me partagent leur dossier",
+    "titleCaregiver": "Proches qui me partagent leur dossier",
+    "introDoctor": "Vous voyez uniquement ce que chaque patient a choisi de vous partager, tant que son autorisation est active. Chaque consultation est enregistrée dans son journal d'accès.",
+    "introCaregiver": "Vous voyez uniquement ce que votre proche a choisi de vous partager, tant que son autorisation est active. En tant qu'aidant, vous consultez sans jamais modifier les données médicales.",
+    "patientsTitle": "Partages actifs",
+    "empty": "Aucun partage actif",
+    "emptyHintDoctor": "Lorsqu'un patient vous autorise à consulter des éléments de son dossier, il apparaît ici.",
+    "emptyHintCaregiver": "Lorsqu'un proche vous autorise à consulter des éléments de son dossier, il apparaît ici.",
+    "birthYear": "Né(e) en {{year}}",
+    "birthYearUnknown": "Année de naissance non renseignée",
+    "purpose": "Motif",
+    "shared": "Partagé",
+    "documents_one": "{{count}} document",
+    "documents_other": "{{count}} documents",
+    "preparations_one": "{{count}} préparation",
+    "preparations_other": "{{count}} préparations",
+    "followupShared": "suivi",
+    "canDownload": "Téléchargement autorisé",
+    "canAddCareplan": "Consignes de suivi autorisées",
+    "expires": "Jusqu'au",
+    "noExpiry": "Sans date de fin",
+    "open": "Ouvrir le dossier partagé"
+  },
+  "unverified": {
+    "title": "Compte en attente de vérification par un administrateur",
+    "body": "Tant que votre compte médecin n'est pas vérifié, aucun patient ne peut vous partager son dossier et aucun dossier partagé n'est accessible. Un administrateur contrôle votre inscription ; vous verrez vos partages ici dès la vérification.",
+    "rejectedTitle": "Vérification de votre compte refusée",
+    "rejectedBody": "Un administrateur a refusé la vérification de votre compte médecin : vous ne pouvez pas recevoir de partage. Contactez l'administration de la plateforme si vous pensez qu'il s'agit d'une erreur.",
+    "noPatients": "Les dossiers partagés seront disponibles après la vérification de votre compte."
+  },
+  "history": {
+    "title": "Historique de mes accès",
+    "intro": "Vos consultations de dossiers partagés et les accès refusés, tels qu'ils sont enregistrés dans le journal d'audit (200 derniers).",
+    "empty": "Aucun accès enregistré pour le moment.",
+    "patientId": "patient n° {{id}}",
+    "showAll": "Afficher les {{count}} événements",
+    "showLess": "Afficher moins"
+  },
+  "patient": {
+    "loading": "Chargement du dossier partagé…",
+    "eyebrow": "Dossier partagé par le patient",
+    "backToList": "Retour à mes partages",
+    "endedTitle": "Accès au dossier terminé",
+    "grantLabel": "Autorisation du patient",
+    "until": "jusqu'au",
+    "noExpiry": "sans date de fin",
+    "downloadAllowed": "Téléchargement autorisé",
+    "downloadNotAllowed": "Téléchargement non autorisé",
+    "careplanAllowed": "Ajout de consignes autorisé",
+    "careplanNotAllowed": "Ajout de consignes non autorisé",
+    "tabsLabel": "Éléments partagés",
+    "tabs": {
+      "documents": "Documents",
+      "preparations": "Préparations",
+      "followup": "Suivi"
+    },
+    "documentsCaption": "Documents partagés",
+    "noDocuments": "Aucun document partagé",
+    "col": {
+      "title": "Document",
+      "category": "Catégorie",
+      "date": "Date du document",
+      "content": "Contenu disponible"
+    },
+    "addedByPatient": "Ajouté par le patient",
+    "hasText": "Texte extrait",
+    "hasSummary": "Résumé IA",
+    "noPreparations": "Aucune préparation partagée",
+    "noPreparationsHint": "Le patient n'a partagé aucune préparation de consultation finalisée.",
+    "preparationsIntro": "Préparations de consultation finalisées par le patient. Chaque ligne indique son origine : saisie par le patient, extraite d'un document, issue d'une consultation passée ou organisée par l'IA."
+  },
+  "prep": {
+    "updated": "Mise à jour le",
+    "noContent": "Cette préparation n'a pas de contenu.",
+    "summary": "Synthèse",
+    "aiNotice": "Synthèse organisée par l'IA locale à partir des informations du patient, relue et validée par le patient. Ce n'est ni un diagnostic ni un avis médical.",
+    "edited": "Modifié par le patient",
+    "sections": {
+      "reason": "Motif de consultation",
+      "symptoms": "Symptômes décrits",
+      "history": "Antécédents et historique",
+      "questions": "Questions du patient",
+      "to_communicate": "À communiquer au médecin",
+      "gaps": "Informations manquantes"
+    }
+  },
+  "followup": {
+    "notShared": "Le suivi n'est pas partagé",
+    "notSharedHint": "Le patient n'a pas inclus ses consultations, consignes et rendez-vous dans ce partage. Lui seul peut modifier son autorisation.",
+    "carePlans": "Consignes de suivi",
+    "noCarePlans": "Aucune consigne de suivi.",
+    "consultations": "Consultations",
+    "noConsultations": "Aucune consultation enregistrée.",
+    "consultation": "Consultation",
+    "reason": "Motif",
+    "outcome": "Compte rendu du patient",
+    "appointments": "Rendez-vous",
+    "noAppointments": "Aucun rendez-vous noté.",
+    "appointmentsNotice": "Rendez-vous notés par le patient pour sa propre organisation : WASSEL CARE ne réserve aucun rendez-vous."
+  },
+  "careplan": {
+    "open": "Ajouter une consigne de suivi",
+    "title": "Ajouter une consigne de suivi",
+    "intro": "Consigne destinée au plan de suivi de {{name}}.",
+    "authorship": "Vous rédigez cette consigne en tant que professionnel de santé : elle sera signée de votre nom ({{name}}) et visible par le patient. Elle n'est pas générée par l'IA, et le patient pourra seulement en changer le statut.",
+    "fields": {
+      "title": "Titre de la consigne",
+      "instructions": "Consigne",
+      "instructionsHint": "Rédigez la consigne telle que vous souhaitez que le patient la lise.",
+      "followUpDate": "Date de suivi"
+    },
+    "submit": "Ajouter la consigne",
+    "created": "Consigne ajoutée au plan de suivi de {{name}}.",
+    "notPermitted": "Le patient ne vous autorise pas (ou plus) à ajouter des consignes de suivi."
+  },
+  "validation": {
+    "titleMin": "Le titre doit contenir au moins 2 caractères.",
+    "max200": "200 caractères au maximum.",
+    "max2000": "2 000 caractères au maximum.",
+    "instructionsRequired": "Saisissez la consigne."
+  },
+  "document": {
+    "loading": "Chargement du document…",
+    "endedTitle": "Document inaccessible",
+    "back": "Retour au dossier du patient",
+    "metaTitle": "Informations sur le document",
+    "date": "Date du document",
+    "addedOn": "Ajouté le",
+    "file": "Fichier original",
+    "textSource": "Origine du texte",
+    "origin": "Origine",
+    "patientNotes": "Note du patient",
+    "textTitle": "Texte extrait du document",
+    "noText": "Aucun texte n'a pu être extrait de ce document.",
+    "summaryTitle": "Résumé généré par l'IA",
+    "summaryDisclaimer": "Résumé généré automatiquement à partir du texte du document. Ce n'est ni un diagnostic ni un avis médical : référez-vous au document original.",
+    "keyPoints": "Points clés (avec citation du document)",
+    "dates": "Dates mentionnées",
+    "limitations": "Limites du résumé",
+    "grounding": "{{verified}} élément(s) vérifié(s) dans le texte sur {{total}}, {{rejected}} écarté(s)",
+    "model": "Modèle : {{model}}",
+    "noSummary": "Aucun résumé IA n'a été généré pour ce document.",
+    "openFile": "Ouvrir le fichier",
+    "noDownloadTitle": "Fichier original non partagé",
+    "noDownload": "Le patient n'a pas autorisé le téléchargement des fichiers originaux. Vous pouvez lire le texte extrait et le résumé ci-dessous.",
+    "fileFailed": "Le fichier n'a pas pu être ouvert"
+  },
+  "ended": {
+    "patientTitle": "Ce dossier n'est plus partagé avec vous",
+    "patientDescription": "L'autorisation du patient a été révoquée ou a expiré, ou ce dossier ne vous a jamais été partagé. Seul le patient peut vous accorder un nouvel accès.",
+    "documentTitle": "Ce document n'est pas accessible",
+    "documentDescription": "Le patient ne partage pas ce document avec vous, ou son autorisation a été révoquée ou a expiré.",
+    "back": "Retour à mes partages"
+  }
+}

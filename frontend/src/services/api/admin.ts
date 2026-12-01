@@ -9,7 +9,6 @@ import type {
   AuditLogOut,
   CenterCreate,
   CenterOut,
-  CenterUpdate,
   CenterVerificationIn,
   DoctorVerificationIn,
   Page,
@@ -22,6 +21,15 @@ import type {
 import { cleanParams, http } from '../http';
 import type { QueryHookOptions } from './common';
 import { directoryKeys } from './directory';
+
+/**
+ * PUT /admin/centers/{id} body. The API's CenterUpdate is a FULL replacement in which
+ * `languages`, `verification_status` and `is_active` are required (backend/app/schemas/directory.py),
+ * so an omitted field can never silently un-verify, re-activate or wipe a centre. Stricter than
+ * `CenterUpdate` in types/api.ts, which marks them optional.
+ */
+export type CenterReplace = CenterCreate &
+  Required<Pick<CenterCreate, 'languages' | 'verification_status'>> & { is_active: boolean };
 
 /** Administration (admin role only). Admins never receive medical content from any endpoint. */
 export const adminKeys = {
@@ -71,7 +79,7 @@ export async function createCenter(input: CenterCreate): Promise<CenterOut> {
 }
 
 /** Full replacement (PUT). */
-export async function updateCenter(centerId: number, input: CenterUpdate): Promise<CenterOut> {
+export async function updateCenter(centerId: number, input: CenterReplace): Promise<CenterOut> {
   const { data } = await http.put<CenterOut>(`/admin/centers/${centerId}`, input);
   return data;
 }
@@ -189,7 +197,7 @@ export function useCreateCenter() {
 export function useUpdateCenter() {
   const invalidate = useInvalidateCenters();
   return useMutation({
-    mutationFn: ({ id, input }: { id: number; input: CenterUpdate }) => updateCenter(id, input),
+    mutationFn: ({ id, input }: { id: number; input: CenterReplace }) => updateCenter(id, input),
     onSuccess: invalidate,
   });
 }

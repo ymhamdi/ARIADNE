@@ -20,7 +20,12 @@ export type Role = (typeof ROLES)[number];
 export const DOCTOR_VERIFICATIONS = ['pending', 'verified', 'rejected'] as const;
 export type DoctorVerification = (typeof DOCTOR_VERIFICATIONS)[number];
 
-export const CENTER_VERIFICATIONS = ['synthetic_demo', 'unverified', 'verified', 'rejected'] as const;
+export const CENTER_VERIFICATIONS = [
+  'synthetic_demo',
+  'unverified',
+  'verified',
+  'rejected',
+] as const;
 export type CenterVerification = (typeof CENTER_VERIFICATIONS)[number];
 
 export const CENTER_TYPES = [
@@ -66,7 +71,13 @@ export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
 export const TEXT_SOURCES = ['none', 'manual', 'pdf_text', 'ocr'] as const;
 export type TextSource = (typeof TEXT_SOURCES)[number];
 
-export const OCR_STATUSES = ['not_needed', 'done', 'unavailable', 'failed', 'no_text_found'] as const;
+export const OCR_STATUSES = [
+  'not_needed',
+  'done',
+  'unavailable',
+  'failed',
+  'no_text_found',
+] as const;
 export type OcrStatus = (typeof OCR_STATUSES)[number];
 
 export const CONSULTATION_STATUSES = ['planned', 'done', 'cancelled'] as const;
@@ -78,7 +89,13 @@ export type RecordSource = (typeof RECORD_SOURCES)[number];
 export const CARE_PLAN_STATUSES = ['active', 'completed', 'cancelled'] as const;
 export type CarePlanStatus = (typeof CARE_PLAN_STATUSES)[number];
 
-export const APPOINTMENT_STATUSES = ['planned', 'confirmed', 'done', 'cancelled', 'missed'] as const;
+export const APPOINTMENT_STATUSES = [
+  'planned',
+  'confirmed',
+  'done',
+  'cancelled',
+  'missed',
+] as const;
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 
 export const APPOINTMENT_KINDS = ['patient_recorded', 'simulated_demo'] as const;
@@ -339,8 +356,7 @@ export interface StructuredCriteriaIn {
 
 /** Exactly one of `query` (AI mode, 3–500 chars) or `criteria` (structured mode, no LLM). */
 export type NavigatorSearchIn =
-  | { query: string; criteria?: never }
-  | { criteria: StructuredCriteriaIn; query?: never };
+  { query: string; criteria?: never } | { criteria: StructuredCriteriaIn; query?: never };
 
 export interface MissingInformation {
   field: 'service' | 'location';
@@ -641,7 +657,8 @@ export interface CarePlanOut {
   id: number;
   patient_id: number;
   consultation_id: number | null;
-  author_id: number;
+  /** null when the author's account was deleted (author_name is kept). */
+  author_id: number | null;
   author_name: string;
   author_role: 'doctor' | 'patient';
   title: string;
@@ -953,7 +970,12 @@ export interface CenterCreate {
 }
 
 /** PUT /admin/centers/{id} — full replacement. */
-export type CenterUpdate = CenterCreate & { is_active?: boolean };
+export type CenterUpdate = CenterCreate & {
+  // Required by the backend so a PUT can never silently reset them.
+  languages: DirectoryLanguage[];
+  verification_status: CenterVerification;
+  is_active: boolean;
+};
 
 export interface CenterVerificationIn {
   verification_status: CenterVerification;
@@ -975,7 +997,10 @@ export interface ServiceCreate {
 }
 
 /** PUT /admin/services/{id} — full replacement. */
-export type ServiceUpdate = ServiceCreate & { is_active?: boolean };
+export type ServiceUpdate = ServiceCreate & {
+  /** Always send it: the backend defaults a missing value to true (re-activation). */
+  is_active: boolean;
+};
 
 export interface AdminAuditFilters extends PageParams {
   action?: string;

@@ -514,6 +514,38 @@ def ref_origin(ref: str) -> PrepOrigin | None:
     return None
 
 
+# Words a "missing information" item may use without a source (FR/EN). Any other content word of
+# a gap must come from the inputs it references: a gap can point at what is missing about the
+# patient's own entries, never introduce a new clinical element (e.g. a symptom nobody mentioned).
+_GAP_GENERIC_TEXT = (
+    "date début fin durée fréquence intensité évolution apparition moment heure heures jour "
+    "jours semaine semaines mois année années depuis quand combien fois circonstances "
+    "contexte précisé précisée précisés précisées indiqué indiquée indiqués indiquées "
+    "mentionné mentionnée renseigné renseignée connu connue inconnu inconnue manquant "
+    "manquante manquants manquantes information informations détail détails aucun aucune "
+    "pas non sans avec pour dans entre liste nom noms traitement traitements médicament "
+    "médicaments actuel actuelle actuels actuelles cours pris prise prises allergie "
+    "allergies antécédent antécédents résultat résultats examen examens dernier dernière "
+    "derniers dernières motif consultation rendez vous médecin symptôme symptômes document "
+    "documents question questions patient patiente cette ces les des une qui que quel "
+    "quelle quels quelles leur leurs votre vos start end duration frequency since when how "
+    "many times not specified unknown missing details current medication medications "
+    "treatment treatments symptom symptoms result results exam last reason visit doctor "
+    # everyday context a patient may simply not have described (not clinical findings)
+    "horaire horaires repas sommeil activité activités physique alimentation habitudes vie "
+    "quotidienne travail stress boissons poids taille meal meals sleep activity diet weight"
+)
+_GAP_GENERIC_WORDS = frozenset(normalize_text(_GAP_GENERIC_TEXT).split())
+
+
+def _gap_is_grounded(text: str, ref_texts: list[str]) -> bool:
+    allowed = set(_GAP_GENERIC_WORDS)
+    for source in ref_texts:
+        allowed.update(normalize_text(source).split())
+    words = [w for w in normalize_text(text).split() if len(w) >= 4 and w.isalpha()]
+    return all(word in allowed for word in words)
+
+
 def check_prep_item(
     *,
     section: str,
@@ -546,6 +578,8 @@ def check_prep_item(
         if any(ref_origin(ref) != origin for ref in refs):
             return "origin_mismatch"
     ref_texts = [sources[ref] for ref in refs]
+    if section == "gaps" and not _gap_is_grounded(text, ref_texts):
+        return "ungrounded_gap"
     if origin == PrepOrigin.document and not quote:
         return "missing_quote"
     if quote and not is_grounded(quote, *ref_texts):
