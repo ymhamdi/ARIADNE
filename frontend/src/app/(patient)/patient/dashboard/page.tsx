@@ -1,15 +1,28 @@
-import { AppShell } from "@/components/layout/AppShell";
-import { Alert, Card } from "@/components/ui";
+"use client";
 
-export default function PatientDashboardPlaceholder() {
+import {
+  PatientDashboard,
+  PatientScope,
+  usePatientCoreApi,
+  usePatientId,
+} from "@/features/patient-dashboard";
+import { RecentActivity, useTimelineApi } from "@/features/timeline";
+
+/** Header and navigation come from `app/(patient)/layout.tsx` (PatientShell). */
+export default function PatientDashboardPage() {
+  const resolution = usePatientId();
+  const api = usePatientCoreApi();
+  const timelineApi = useTimelineApi();
+
   return (
-    <AppShell title="Patient Workspace">
-      <Card title="Patient Dashboard" subtitle="Owned by Member 3 (Phase 3)">
-        <Alert tone="info">
-          Phase 2 route shell ready. Member 3 implements patient summary, timeline, document vault,
-          medications, and caregiver sharing here.
-        </Alert>
-      </Card>
-    </AppShell>
+    <PatientScope resolution={resolution}>
+      {(patientId) => (
+        <PatientDashboard
+          patientId={patientId}
+          api={api}
+          recentActivity={<RecentActivity patientId={patientId} api={timelineApi} />}
+        />
+      )}
+    </PatientScope>
   );
 }
