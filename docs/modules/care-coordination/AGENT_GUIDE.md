@@ -80,7 +80,37 @@ sequenceDiagram
 - Discharge follow-ups turn into assigned `CareTask`s visible in both Doctor and Patient workspaces and projected onto the unified timeline.
 
 ## 15. Current Implementation Status
-| Component | Status | Notes |
+
+Branch `feat/m4-youssef-care-coordination` (2026-12-02).
+
+| Component | Status | Evidence / notes |
 |---|---|---|
-| Coordination Models & APIs | Not Started | Planned Phase 3 |
-| Reusable Task Board UI | Not Started | Planned Phase 3 |
+| `coordination` models (6 tables) | Implemented, tested on SQLite | `backend/app/modules/coordination/models.py`. No Alembic revision yet (see hand-offs). |
+| REST: care plans, care tasks (+ `PATCH`), appointments, referrals | Implemented, tested | `router.py`; mounted in tests only. `pytest app/modules/coordination/tests` → **51 passed**. |
+| `CoordinationServiceProtocol` | Implemented, tested | `list_patient_care_tasks`, idempotent `create_care_task_from_followup`, `detect_overdue_tasks`, `list_upcoming_appointments`, `record_test_result`. |
+| Overdue → `status_unknown` | Implemented, tested | System-only status, audited (`care_task.flag_status_unknown`), never "missed"/"non-compliant"; re-opening needs a new future `due_at`. |
+| `CareTaskCreated` event | Implemented, tested | Payload = contract identifiers only (no title/description). |
+| Reminder queue (`Notification`) | Implemented, tested (queue only) | Queued 24 h before `due_at`, cancelled on completion, moved on reschedule. **No delivery worker** yet. |
+| Test orders (`TestOrderReference`) | Service-level only | Creating an order also creates a `lab_test` task; `record_test_result` closes it. No REST endpoint (contract proposal below). |
+| Patient Core dependency | **MOCK_ADAPTER** | `coordination/mocks.py` until Member 2 merges `PatientCoreService`. |
+| Reusable task board UI (`features/care-coordination`) | Implemented, tested with mock adapter | `<CareTaskBoard />`, `<CareTaskForm />`, live + mock API adapters. `vitest` 8 tests in `tests/professional/CareTaskBoard.test.tsx`. |
+
+### Access rules as implemented
+
+| Action | Clinician (in scope) | Clinic staff | Patient (self) | Caregiver | Pharmacist |
+|---|---|---|---|---|---|
+| Create plan / task / referral | ✅ needs `care_tasks` | 403 role | 403 role | 403 role | 403 role |
+| Read plans / tasks / referrals | ✅ | 403 scope | ✅ | `care_tasks` + `view_care_tasks` | 403 scope |
+| Update task status | any non-system status | 403 role | `in_progress` / `completed` only | same as patient, needs `manage_care_tasks` | 403 role |
+| Re-schedule a task (`due_at`) | ✅ | — | 403 | 403 | — |
+| Create appointment | ✅ needs `appointments` | ✅ needs `appointments` | 403 role | 403 role | 403 role |
+| Read appointments | ✅ | ✅ | ✅ | `appointments` + `view_appointments` | 403 scope |
+
+### Hand-offs for Member 1 (not done in this branch — files owned by Member 1)
+1. Mount the router: `api_v1_router.include_router(coordination_router)` in `app/api/v1/router.py`.
+2. Alembic revision for the `coordination` schema (6 tables) and import `app.modules.coordination.models` in `alembic/env.py`.
+3. Caregiver action vocabulary used by this module: `view_care_tasks`, `manage_care_tasks`, `view_appointments` (please list them where grant actions are documented).
+
+### Contract change proposals
+- `GET/POST /api/v1/patients/{patient_id}/test-orders` and `POST /api/v1/test-orders/{id}/result` (service methods exist; REST waits for agreement).
+- `PATCH /api/v1/appointments/{id}` and `PATCH /api/v1/referrals/{id}` for status changes (confirm / complete / cancel).
