@@ -1,26 +1,90 @@
-"""Placeholder async worker entrypoint (Owned by Member 6 — Phase 3).
-
-Kept operational in Phase 2 so `docker compose up worker` starts cleanly without crashing
-while Member 6 implements DocumentProcessingJob polling and embedding indexing.
-"""
+"""Async Document Intelligence & Embedding worker (Owned by Member 6)."""
 
 import time
 
+from app.ai.adapters.interfaces import DocumentVaultServiceProtocol
+from app.ai.adapters.mock_services import MockDocumentVaultService
+from app.ai.document_intelligence.pipeline import DocumentIntelligencePipeline
+from app.ai.gateway.providers import get_model_gateway
+from app.ai.rag.retriever import invalidate_patient_rag_cache
 from app.core.config import get_settings
+from app.core.db import get_session_factory
 from app.core.logging import configure_logging, get_logger
+from app.events.bus import EventBusProtocol, get_event_bus
+from app.events.schemas import DomainEvent
 
 logger = get_logger(__name__)
+
+
+def register_ai_event_handlers(event_bus: EventBusProtocol) -> None:
+    """Subscribe AI/RAG handlers to ConsentRevoked & FactsExtracted domain events."""
+
+    def _on_consent_revoked(event: DomainEvent) -> None:
+        if event.patient_id is not None:
+            invalidate_patient_rag_cache(event.patient_id)
+            logger.info(
+                "Invalidated AI RAG cache after ConsentRevoked for patient=%s",
+                event.patient_id,
+            )
+
+    def _on_facts_extracted(event: DomainEvent) -> None:
+        logger.info(
+            "Observed FactsExtracted document_id=%s fact_count=%s chunk_ready=%s",
+            event.payload.get("document_id"),
+            event.payload.get("fact_count"),
+            event.payload.get("chunk_ready"),
+        )
+
+    event_bus.subscribe("ConsentRevoked", "ai_rag_cache_invalidator", _on_consent_revoked)
+    event_bus.subscribe("FactsExtracted", "ai_rag_facts_observer", _on_facts_extracted)
+
+
+def run_once(
+    *,
+    vault_service: DocumentVaultServiceProtocol | None = None,
+    event_bus: EventBusProtocol | None = None,
+) -> bool:
+    """Poll and process at most one queued DocumentProcessingJob."""
+    bus = event_bus or get_event_bus()
+    register_ai_event_handlers(bus)
+    vault = vault_service or MockDocumentVaultService()
+    gateway = get_model_gateway()
+    session_factory = get_session_factory()
+
+    with session_factory() as db:
+        pipeline = DocumentIntelligencePipeline(
+            db,
+            vault_service=vault,
+            gateway=gateway,
+            event_bus=bus,
+        )
+        processed = pipeline.process_next_job()
+        if processed:
+            db.commit()
+        return processed
 
 
 def main() -> None:
     settings = get_settings()
     configure_logging(settings.log_level)
+    bus = get_event_bus()
+    register_ai_event_handlers(bus)
+    vault = MockDocumentVaultService()
     logger.info(
-        "WaselCare worker skeleton booted (Phase 2 idle loop). Provider=%s",
+        "WaselCare Document Intelligence worker started. Provider=%s",
         settings.llm_provider,
     )
     while True:
-        time.sleep(30)
+        try:
+            processed = run_once(vault_service=vault, event_bus=bus)
+            if not processed:
+                time.sleep(5)
+        except KeyboardInterrupt:
+            logger.info("Worker stopped cleanly.")
+            break
+        except Exception:  # noqa: BLE001
+            logger.exception("Worker loop error; retrying after backoff.")
+            time.sleep(5)
 
 
 if __name__ == "__main__":
