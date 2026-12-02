@@ -55,3 +55,27 @@ export {
   PROVENANCE_STYLE,
   SURFACE,
 } from "@/features/patient-dashboard/components/workspace/tokens";
+
+// Care tasks & appointments (P4). Mirrors Member 4's coordination DTOs; see care/types.ts (D6).
+export { PatientCareTasks } from "@/features/patient-dashboard/care/components/PatientCareTasks";
+export type { PatientCareTasksProps } from "@/features/patient-dashboard/care/components/PatientCareTasks";
+export { CareTaskItem, TaskStatusPill } from "@/features/patient-dashboard/care/components/CareTaskItem";
+export { AppointmentItem } from "@/features/patient-dashboard/care/components/AppointmentItem";
+export { UpcomingCare } from "@/features/patient-dashboard/care/components/UpcomingCare";
+export { createLiveCareApi, CARE_PAGE_LIMIT, type CareApi } from "@/features/patient-dashboard/care/api";
+export {
+  buildSyntheticAppointments,
+  buildSyntheticCareTasks,
+  createMockCareApi,
+  SYNTHETIC_CARE_CASE_IDS,
+} from "@/features/patient-dashboard/care/mocks";
+export { useAppointments, useCareApi, useCareTasks } from "@/features/patient-dashboard/care/hooks";
+export {
+  appointmentWhen,
+  daysUntil,
+  dueLabel,
+  isOpenTask,
+  sortOpenTasks,
+  TASK_STATUS_LABELS,
+} from "@/features/patient-dashboard/care/format";
+export type * from "@/features/patient-dashboard/care/types";

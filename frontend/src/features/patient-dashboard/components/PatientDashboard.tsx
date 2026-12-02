@@ -25,6 +25,8 @@ export interface PatientDashboardProps {
   api: PatientCoreApi;
   /** Optional slot, e.g. the timeline feature's recent activity, composed by the route page. */
   recentActivity?: React.ReactNode;
+  /** Optional slot for upcoming appointments and care tasks, shown at the top of the side column. */
+  upcoming?: React.ReactNode;
 }
 
 type LoadState =
@@ -92,7 +94,7 @@ function ReviewCallout({ count }: { count: number }) {
   );
 }
 
-export function PatientDashboard({ patientId, api, recentActivity }: PatientDashboardProps) {
+export function PatientDashboard({ patientId, api, recentActivity, upcoming }: PatientDashboardProps) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [now] = useState(() => new Date());
@@ -138,6 +140,7 @@ export function PatientDashboard({ patientId, api, recentActivity }: PatientDash
               {recentActivity}
             </div>
             <div className="space-y-6 lg:col-span-5 xl:col-span-4">
+              {upcoming}
               <ProfileCard
                 patient={state.summary.patient}
                 profile={state.summary.profile}

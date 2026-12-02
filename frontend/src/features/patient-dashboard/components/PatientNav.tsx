@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FolderOpen, History, House, type LucideIcon } from "lucide-react";
+import { FolderOpen, History, House, ListChecks, Pill, Users, type LucideIcon } from "lucide-react";
 import { FOCUS } from "@/features/patient-dashboard/components/workspace/tokens";
 
 export interface PatientNavItem {
@@ -17,6 +17,9 @@ export const PATIENT_NAV_ITEMS: readonly PatientNavItem[] = [
   { href: "/patient/dashboard", label: "Overview", icon: House },
   { href: "/patient/timeline", label: "Timeline", icon: History },
   { href: "/patient/documents", label: "Documents", icon: FolderOpen },
+  { href: "/patient/medications", label: "Medicines", icon: Pill },
+  { href: "/patient/care-tasks", label: "Care tasks", icon: ListChecks },
+  { href: "/patient/sharing", label: "Sharing", icon: Users },
 ];
 
 export function PatientNav({

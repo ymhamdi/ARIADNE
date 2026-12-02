@@ -3,6 +3,8 @@
 import {
   PatientDashboard,
   PatientScope,
+  UpcomingCare,
+  useCareApi,
   usePatientCoreApi,
   usePatientId,
 } from "@/features/patient-dashboard";
@@ -13,6 +15,7 @@ export default function PatientDashboardPage() {
   const resolution = usePatientId();
   const api = usePatientCoreApi();
   const timelineApi = useTimelineApi();
+  const careApi = useCareApi();
 
   return (
     <PatientScope resolution={resolution}>
@@ -21,6 +24,7 @@ export default function PatientDashboardPage() {
           patientId={patientId}
           api={api}
           recentActivity={<RecentActivity patientId={patientId} api={timelineApi} />}
+          upcoming={<UpcomingCare patientId={patientId} api={careApi} />}
         />
       )}
     </PatientScope>

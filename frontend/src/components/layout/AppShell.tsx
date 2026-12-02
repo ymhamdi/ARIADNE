@@ -21,7 +21,7 @@ export function AppShell({ title, children }: AppShellProps) {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <Link href="/" className="text-lg font-bold tracking-tight text-brand-700">
-              WaselCare
+              ARIADNE
             </Link>
             <span className="text-slate-300">/</span>
             <span className="text-sm font-medium text-slate-700">{title}</span>
