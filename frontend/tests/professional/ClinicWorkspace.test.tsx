@@ -1,8 +1,13 @@
 import React from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockCoordinationApi } from "@/features/care-coordination";
-import { ClinicWorkspace, SYNTHETIC_CLINIC, createMockClinicApi } from "@/features/clinic-workspace";
+import {
+  ClinicWorkspace,
+  SYNTHETIC_CLINIC,
+  createLiveClinicApi,
+  createMockClinicApi,
+} from "@/features/clinic-workspace";
 
 const NOW = new Date("2026-12-02T09:00:00Z");
 const ORG = SYNTHETIC_CLINIC.organizationId;
@@ -57,7 +62,7 @@ describe("<ClinicWorkspace />", () => {
       preferred_language: "ar",
       emergency_contact_name: null,
       emergency_contact_phone: null,
-      profile_status: "provisional",
+      initial_clinician_user_id: null,
     });
     expect(screen.getByText("Selected: Leila Synthetic (provisional)")).toBeInTheDocument();
   });
@@ -127,5 +132,76 @@ describe("<ClinicWorkspace />", () => {
     fireEvent.change(screen.getByLabelText("Patient identifier"), { target: { value: "not-an-id" } });
     fireEvent.click(screen.getByRole("button", { name: "Use this patient" }));
     expect(screen.getByText("Paste the full patient identifier (36 characters).")).toBeInTheDocument();
+  });
+});
+
+describe("registration with a primary clinician", () => {
+  it("sends the chosen clinician as initial_clinician_user_id", async () => {
+    const { api } = setup();
+    const spy = vi.spyOn(api, "registerProvisionalPatient");
+    const form = screen.getByRole("form", { name: "Register a provisional patient" });
+    fireEvent.change(await within(form).findByLabelText("Primary clinician (optional)"), {
+      target: { value: SYNTHETIC_CLINIC.clinicians[0].user_id },
+    });
+    await registerLeila();
+    expect(spy.mock.calls[0][0].initial_clinician_user_id).toBe(SYNTHETIC_CLINIC.clinicians[0].user_id);
+  });
+});
+
+describe("live clinic adapter — Member 2 patient_core contract", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function respond(body: unknown, status = 201) {
+    return vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+  }
+
+  const request = {
+    first_name: "Leila",
+    last_name: "Synthetic",
+    date_of_birth: "1979-06-15",
+    sex_at_birth: "unknown" as const,
+    preferred_language: "ar" as const,
+    initial_clinician_user_id: null,
+  };
+
+  it("maps the nested PatientCreateResponseDTO to the clinic view", async () => {
+    const fetchMock = respond({
+      patient: {
+        id: "00000000-0000-4000-8000-00000000abcd",
+        user_id: null,
+        profile_status: "provisional",
+        created_by_org_id: ORG,
+        created_at: "2026-12-02T09:00:00Z",
+        updated_at: "2026-12-02T09:00:00Z",
+      },
+      profile: { first_name: "Leila", last_name: "Synthetic" },
+      identifiers: [],
+      claim_code: "kq3V_synthetic-token-from-token_urlsafe-32bytes",
+    });
+    const api = createLiveClinicApi({ accessToken: "t", activeRole: "clinic_staff", organizationId: ORG });
+
+    await expect(api.registerProvisionalPatient(request)).resolves.toEqual({
+      patient_id: "00000000-0000-4000-8000-00000000abcd",
+      profile_status: "provisional",
+      claim_code: "kq3V_synthetic-token-from-token_urlsafe-32bytes",
+    });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(/\/patients$/);
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("profile_status");
+  });
+
+  it("refuses a non-provisional result instead of showing a missing claim code", async () => {
+    respond({
+      patient: { id: "x", user_id: "u", profile_status: "active", created_by_org_id: null, created_at: "", updated_at: "" },
+      profile: { first_name: "A", last_name: "B" },
+      identifiers: [],
+      claim_code: null,
+    });
+    const api = createLiveClinicApi({ accessToken: "t", activeRole: "patient" });
+    await expect(api.registerProvisionalPatient(request)).rejects.toMatchObject({
+      code: "UNEXPECTED_PROFILE_STATUS",
+    });
   });
 });

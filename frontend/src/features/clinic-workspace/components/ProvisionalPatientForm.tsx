@@ -5,6 +5,7 @@ import { Alert, Badge, Button } from "@/components/ui";
 import { WaselCareApiError } from "@/lib/api-client/client";
 import type { ClinicApi } from "@/features/clinic-workspace/api";
 import type {
+  ClinicianOption,
   ClinicPatientRef,
   PreferredLanguage,
   ProvisionalPatientCreated,
@@ -14,13 +15,20 @@ import type {
 export interface ProvisionalPatientFormProps {
   api: ClinicApi;
   onRegistered: (patient: ClinicPatientRef) => void;
+  /** Clinic clinicians; one may be added as the primary clinician at registration. */
+  clinicians?: ClinicianOption[];
   now?: () => Date;
 }
 
 const FIELD = "mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm";
 const PHONE_RE = /^\+?[0-9 ]{8,16}$/;
 
-export function ProvisionalPatientForm({ api, onRegistered, now = () => new Date() }: ProvisionalPatientFormProps) {
+export function ProvisionalPatientForm({
+  api,
+  onRegistered,
+  clinicians = [],
+  now = () => new Date(),
+}: ProvisionalPatientFormProps) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [dob, setDob] = useState("");
@@ -28,6 +36,8 @@ export function ProvisionalPatientForm({ api, onRegistered, now = () => new Date
   const [language, setLanguage] = useState<PreferredLanguage>("ar");
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  const [primaryClinician, setPrimaryClinician] = useState("");
+  const [copied, setCopied] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -66,7 +76,7 @@ export function ProvisionalPatientForm({ api, onRegistered, now = () => new Date
         preferred_language: language,
         emergency_contact_name: contactName.trim() || null,
         emergency_contact_phone: contactPhone.trim() || null,
-        profile_status: "provisional",
+        initial_clinician_user_id: primaryClinician || null,
       });
       const name = `${firstName.trim()} ${lastName.trim()}`;
       setCreated({ result, name });
@@ -85,7 +95,18 @@ export function ProvisionalPatientForm({ api, onRegistered, now = () => new Date
     setDob("");
     setContactName("");
     setContactPhone("");
+    setPrimaryClinician("");
+    setCopied(false);
     setErrors([]);
+  }
+
+  async function copyCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
   }
 
   if (created) {
@@ -94,12 +115,18 @@ export function ProvisionalPatientForm({ api, onRegistered, now = () => new Date
         <Alert tone="success" title={`${created.name} registered`}>
           <Badge tone="warning">Provisional profile</Badge>
           <p className="mt-2">Give the patient this claim code so they can link their own account:</p>
-          <p className="mt-1 font-mono text-2xl tracking-widest" aria-label="Claim code">
+          <p
+            className="mt-1 select-all break-all rounded-md bg-white/70 px-2 py-1 font-mono text-base"
+            aria-label="Claim code"
+          >
             {created.result.claim_code}
           </p>
           <p className="mt-1 text-xs">It is shown only once and works only once.</p>
         </Alert>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" onClick={() => copyCode(created.result.claim_code)}>
+            {copied ? "Copied" : "Copy code"}
+          </Button>
           <Button variant="secondary" size="sm" onClick={() => window.print()}>
             Print
           </Button>
@@ -156,7 +183,21 @@ export function ProvisionalPatientForm({ api, onRegistered, now = () => new Date
             <option value="en">English</option>
           </select>
         </label>
-        <span />
+        <label className="text-sm text-slate-700">
+          Primary clinician (optional)
+          <select
+            className={FIELD}
+            value={primaryClinician}
+            onChange={(e) => setPrimaryClinician(e.target.value)}
+          >
+            <option value="">Assign later</option>
+            {clinicians.map((c) => (
+              <option key={c.user_id} value={c.user_id}>
+                {c.display_name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="text-sm text-slate-700">
           Emergency contact (optional)
           <input className={FIELD} value={contactName} onChange={(e) => setContactName(e.target.value)} />

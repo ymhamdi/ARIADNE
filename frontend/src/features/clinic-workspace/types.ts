@@ -1,8 +1,9 @@
 /**
  * Clinic workspace types.
  *
- * - Provisional registration follows docs/workflows/patient-registration.md Path B and the
- *   `PatientProfile` fields of docs/contracts/data-dictionary.md (Member 2 owns `POST /patients`).
+ * - Provisional registration matches Member 2's `patient_core` (`PatientCreateRequest` /
+ *   `PatientCreateResponseDTO`, branch `PatientCoreBackend`, 2026-12-02). The server makes the
+ *   profile provisional because the caller is clinic staff; the client never sends a status.
  * - Care-team assignment mirrors Member 1's `CareTeamAssignmentCreate` / `CareTeamMembershipDTO`.
  */
 import type { DataCategory } from "@/lib/types/contracts";
@@ -10,6 +11,7 @@ import type { DataCategory } from "@/lib/types/contracts";
 export type SexAtBirth = "female" | "male" | "unknown";
 export type PreferredLanguage = "ar" | "fr" | "en";
 
+/** Body of `POST /patients` (Member 2 `PatientCreateRequest`). */
 export interface ProvisionalPatientCreate {
   first_name: string;
   last_name: string;
@@ -18,9 +20,26 @@ export interface ProvisionalPatientCreate {
   preferred_language: PreferredLanguage;
   emergency_contact_name?: string | null;
   emergency_contact_phone?: string | null;
-  profile_status: "provisional";
+  /** Adds this clinic clinician as `primary_clinician` on the care team (needs the org header). */
+  initial_clinician_user_id?: string | null;
 }
 
+/** Raw `PatientCreateResponseDTO` returned by Member 2. */
+export interface PatientCreateResponse {
+  patient: {
+    id: string;
+    user_id: string | null;
+    profile_status: "provisional" | "active";
+    created_by_org_id: string | null;
+    created_at: string;
+    updated_at: string;
+  };
+  profile: { first_name: string; last_name: string };
+  identifiers: unknown[];
+  claim_code: string | null;
+}
+
+/** What the clinic screens need from a registration. */
 export interface ProvisionalPatientCreated {
   patient_id: string;
   profile_status: "provisional";

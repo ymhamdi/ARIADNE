@@ -115,7 +115,7 @@ export function ClinicWorkspace({ api, coordinationApi, organizationId, now }: C
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Register a new patient" subtitle="Creates a provisional profile the patient claims later.">
-          <ProvisionalPatientForm api={api} onRegistered={addPatient} now={now} />
+          <ProvisionalPatientForm api={api} onRegistered={addPatient} clinicians={clinicians} now={now} />
         </Card>
         <Card title="Care team" subtitle={current ? current.label : "Select a patient first."}>
           <CareTeamAssignmentForm
