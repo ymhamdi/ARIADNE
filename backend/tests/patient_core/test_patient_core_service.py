@@ -1,7 +1,7 @@
 """Unit & workflow tests for `patient_core` registration, notes, and timeline."""
 
 from datetime import timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -138,7 +138,7 @@ def test_provisional_registration_and_one_time_claim_flow(
     )
     assert res2.status_code == 201
     expired_patient = db_session.execute(
-        select(Patient).where(Patient.id == res2.json()["patient"]["id"])
+        select(Patient).where(Patient.id == UUID(res2.json()["patient"]["id"]))
     ).scalar_one()
     expired_patient.claim_code_expires_at = utc_now() - timedelta(days=1)
     db_session.commit()
@@ -174,7 +174,7 @@ def test_clinical_note_ai_draft_immutability_and_addendum_flow(
         json={"first_name": "Amira", "last_name": "Khelifi"},
         headers=make_headers(patient_user.id, role=ActorRole.PATIENT),
     )
-    patient_id = p_res.json()["patient"]["id"]
+    patient_id = UUID(p_res.json()["patient"]["id"])
     add_care_team(
         db_session,
         patient_id=p_res.json()["patient"]["id"],
@@ -270,7 +270,7 @@ def test_idempotent_timeline_upserts_and_fact_promotion(
         json={"first_name": "Leila", "last_name": "Gharbi"},
         headers=make_headers(patient_user.id, role=ActorRole.PATIENT),
     )
-    patient_id = p_res.json()["patient"]["id"]
+    patient_id = UUID(p_res.json()["patient"]["id"])
 
     bus = get_event_bus()
     svc = PatientCoreService(

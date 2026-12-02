@@ -1,6 +1,6 @@
 """FastAPI dependency providers for `patient_core`."""
 
-from collections.abc import Generator
+from collections.abc import AsyncGenerator
 
 from fastapi import Depends
 from sqlalchemy.orm import Session
@@ -16,9 +16,9 @@ from app.security.interfaces import PolicyEngineProtocol
 from app.security.policy import PolicyEngine
 
 
-def bind_patient_core_event_session(
+async def bind_patient_core_event_session(
     db: Session = Depends(get_db),
-) -> Generator[None, None, None]:
+) -> AsyncGenerator[None, None]:
     """Bind the active request session for synchronous `patient_core` domain events."""
     with use_patient_core_event_session(db):
         yield

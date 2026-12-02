@@ -34,7 +34,10 @@ def use_patient_core_event_session(db: Session) -> Iterator[None]:
     try:
         yield
     finally:
-        _active_event_session.reset(token)
+        try:
+            _active_event_session.reset(token)
+        except ValueError:
+            _active_event_session.set(None)
 
 
 def _parse_datetime(raw: Any, fallback: datetime) -> datetime:

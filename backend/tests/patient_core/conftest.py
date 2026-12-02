@@ -84,13 +84,13 @@ def create_org_and_membership(
 def add_care_team(
     db_session: Session,
     *,
-    patient_id: UUID,
+    patient_id: UUID | str,
     clinician_user_id: UUID,
     organization_id: UUID,
     allowed_categories: list[DataCategory],
 ) -> CareTeamMembership:
     row = CareTeamMembership(
-        patient_id=patient_id,
+        patient_id=UUID(str(patient_id)),
         clinician_user_id=clinician_user_id,
         organization_id=organization_id,
         relationship_role="attending_clinician",
@@ -106,19 +106,20 @@ def add_care_team(
 def add_caregiver_grant(
     db_session: Session,
     *,
-    patient_id: UUID,
+    patient_id: UUID | str,
     grantee_user_id: UUID,
     granted_by_user_id: UUID,
     data_categories: list[DataCategory],
     permitted_actions: list[str],
 ) -> PatientAccessGrant:
     grant = PatientAccessGrant(
-        patient_id=patient_id,
-        granted_by_user_id=granted_by_user_id,
+        patient_id=UUID(str(patient_id)),
+        created_by_user_id=granted_by_user_id,
         grantee_user_id=grantee_user_id,
         grant_type=GrantType.CAREGIVER_DELEGATION.value,
         data_categories=[c.value for c in data_categories],
         permitted_actions=permitted_actions,
+        purpose="caregiver_support",
         status=GrantStatus.ACTIVE.value,
     )
     db_session.add(grant)

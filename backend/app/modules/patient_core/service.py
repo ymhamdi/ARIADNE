@@ -1249,7 +1249,7 @@ class PatientCoreService:
             code = str(val.get("code") or fact.field_path)
             label = str(val.get("label") or code)
             val_num_raw = val.get("value_numeric")
-            value_numeric = float(val_num_raw) if isinstance(val_num_raw, (int, float)) else None
+            value_numeric = float(val_num_raw) if isinstance(val_num_raw, int | float) else None
             val_text_raw = val.get("value_text")
             value_text = str(val_text_raw) if val_text_raw is not None else None
             if value_numeric is None and value_text is None:
