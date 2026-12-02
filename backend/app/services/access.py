@@ -91,30 +91,7 @@ def require_grant(
     record_success: bool = True,
 ) -> AccessPermission:
     """Return the active grant ``patient → grantee`` or raise 404 ``no_active_grant``."""
-    if grantee.role not in GRANTEE_ROLES:
-        raise _deny(
-            db,
-            grantee,
-            status=403,
-            code="forbidden_role",
-            message="Cette action est réservée aux médecins et aux aidants.",
-            reason="role_not_grantee",
-            action=action,
-            patient_id=patient_id,
-            ip_address=ip_address,
-        )
-    if not is_eligible_grantee(grantee):
-        raise _deny(
-            db,
-            grantee,
-            status=403,
-            code="doctor_not_verified",
-            message="Votre compte médecin doit être vérifié par un administrateur.",
-            reason="grantee_not_eligible",
-            action=action,
-            patient_id=patient_id,
-            ip_address=ip_address,
-        )
+    _check_grantee(db, grantee, action=action, patient_id=patient_id, ip_address=ip_address)
     grant = get_active_grant(db, patient_id=patient_id, grantee_id=grantee.id)
     if grant is None:
         raise _deny(
@@ -143,6 +120,49 @@ def require_grant(
     return grant
 
 
+def _ever_granted(db: Session, *, patient_id: int, grantee_id: int) -> bool:
+    """Whether the patient ever granted this person access (active, expired or revoked)."""
+    stmt = select(AccessPermission.id).where(
+        AccessPermission.patient_id == patient_id, AccessPermission.grantee_id == grantee_id
+    )
+    return db.scalars(stmt.limit(1)).first() is not None
+
+
+def _check_grantee(
+    db: Session,
+    grantee: User,
+    *,
+    action: str,
+    patient_id: int | None,
+    ip_address: str | None,
+) -> None:
+    """Role and verification checks shared by every grantee access path."""
+    if grantee.role not in GRANTEE_ROLES:
+        raise _deny(
+            db,
+            grantee,
+            status=403,
+            code="forbidden_role",
+            message="Cette action est réservée aux médecins et aux aidants.",
+            reason="role_not_grantee",
+            action=action,
+            patient_id=patient_id,
+            ip_address=ip_address,
+        )
+    if not is_eligible_grantee(grantee):
+        raise _deny(
+            db,
+            grantee,
+            status=403,
+            code="doctor_not_verified",
+            message="Votre compte médecin doit être vérifié par un administrateur.",
+            reason="grantee_not_eligible",
+            action=action,
+            patient_id=patient_id,
+            ip_address=ip_address,
+        )
+
+
 def require_document_access(
     db: Session,
     grantee: User,
@@ -156,6 +176,9 @@ def require_document_access(
     Downloading the original file additionally needs ``can_download``.
     """
     action = AuditAction.SHARED_DOCUMENT_DOWNLOAD if download else AuditAction.SHARED_DOCUMENT_VIEW
+    # Eligibility first, then one identical 404 for "missing" and "belongs to a patient who never
+    # shared with you": no existence oracle on other patients' ids.
+    _check_grantee(db, grantee, action=action, patient_id=None, ip_address=ip_address)
     document = db.get(MedicalDocument, document_id)
     not_found = dict(
         status=404,
@@ -168,6 +191,10 @@ def require_document_access(
     )
     if document is None:
         raise _deny(db, grantee, reason="document_missing", **not_found)
+    if not _ever_granted(db, patient_id=document.patient_id, grantee_id=grantee.id):
+        raise _deny(
+            db, grantee, reason="no_grant_from_patient", patient_id=document.patient_id, **not_found
+        )
     grant = require_grant(
         db, grantee, document.patient_id, action=action, ip_address=ip_address, record_success=False
     )
@@ -208,6 +235,7 @@ def require_preparation_access(
 ) -> tuple[ConsultationPreparation, AccessPermission]:
     """A preparation is visible only if listed in the active grant AND marked ``ready``."""
     action = AuditAction.SHARED_PREPARATION_VIEW
+    _check_grantee(db, grantee, action=action, patient_id=None, ip_address=ip_address)
     prep = db.get(ConsultationPreparation, preparation_id)
     not_found = dict(
         status=404,
@@ -220,6 +248,10 @@ def require_preparation_access(
     )
     if prep is None:
         raise _deny(db, grantee, reason="preparation_missing", **not_found)
+    if not _ever_granted(db, patient_id=prep.patient_id, grantee_id=grantee.id):
+        raise _deny(
+            db, grantee, reason="no_grant_from_patient", patient_id=prep.patient_id, **not_found
+        )
     grant = require_grant(
         db, grantee, prep.patient_id, action=action, ip_address=ip_address, record_success=False
     )

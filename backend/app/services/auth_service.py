@@ -157,7 +157,13 @@ def login(db: Session, payload: LoginIn, *, ip_address: str | None) -> TokenOut:
 
 
 def logout(db: Session, user: User, *, ip_address: str | None) -> None:
-    """Tokens are stateless: logging out only leaves an audit entry (the client drops the token)."""
+    """Server-side logout: bumping ``token_version`` revokes every token issued so far.
+
+    A token copied before logout (shared device, browser extension, proxy log) must not keep
+    working until it expires. Logging out therefore ends the user's sessions on every device,
+    exactly like a password change or a deactivation.
+    """
+    user.token_version += 1
     audit.record(
         db,
         action=AuditAction.AUTH_LOGOUT,

@@ -18,8 +18,12 @@ from app.core.config import get_settings
 
 
 def build_engine(database_url: str, **overrides: Any) -> Engine:
-    """Create an engine with the right options for SQLite or PostgreSQL."""
-    kwargs: dict[str, Any] = {"pool_pre_ping": True}
+    """Create an engine with the right options for SQLite or PostgreSQL.
+
+    ``hide_parameters``: SQLAlchemy error messages otherwise embed the bound values (document
+    text, consultation notes...), which would reach the server log through the 500 handler.
+    """
+    kwargs: dict[str, Any] = {"pool_pre_ping": True, "hide_parameters": True}
     if database_url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
         if ":memory:" in database_url or database_url.rstrip("/").endswith("sqlite://"):

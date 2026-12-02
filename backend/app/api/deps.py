@@ -15,6 +15,7 @@ from app.core.security import decode_access_token
 from app.database.session import get_db
 from app.models.enums import Role
 from app.models.user import User
+from app.services import audit
 
 _bearer = HTTPBearer(auto_error=False, description="JWT obtenu via /api/auth/login")
 _WWW_AUTH = {"WWW-Authenticate": "Bearer"}
@@ -58,11 +59,23 @@ def get_current_user(
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
-def require_roles(*roles: Role) -> Callable[[User], User]:
-    """Dependency factory: allow only the given roles (403 otherwise)."""
+def require_roles(*roles: Role) -> Callable[..., User]:
+    """Dependency factory: allow only the given roles (403 otherwise).
 
-    def _guard(user: CurrentUser) -> User:
+    Every refusal is audited (``access.denied``, reason ``role_not_allowed``, method and path —
+    ids only, never a query string — as ``attempted_action``): e.g. an administrator probing a
+    patient-data endpoint leaves a trace.
+    """
+
+    def _guard(user: CurrentUser, db: DbSession, request: Request) -> User:
         if user.role not in roles:
+            audit.record_denied(
+                db,
+                actor=user,
+                reason="role_not_allowed",
+                attempted_action=f"{request.method} {request.url.path}",
+                ip_address=client_ip(request),
+            )
             raise AppError(
                 403, "forbidden_role", "Cette action n'est pas autorisée pour votre rôle."
             )

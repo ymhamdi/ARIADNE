@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,6 +20,7 @@ from app.core.errors import register_exception_handlers
 logger = logging.getLogger("wassel")
 
 _DOCS_PATHS = ("/api/docs", "/api/openapi.json")
+_LOCAL_OLLAMA_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama"}
 
 
 @asynccontextmanager
@@ -29,6 +31,17 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         logger.warning("JWT_SECRET_KEY is the insecure default: run scripts/bootstrap_env.py")
     if not settings.document_encryption_key:
         logger.warning("DOCUMENT_ENCRYPTION_KEY is missing: document uploads are disabled")
+    ollama_host = urlsplit(settings.ollama_base_url).hostname or ""
+    if ollama_host not in _LOCAL_OLLAMA_HOSTS:
+        logger.warning(
+            "OLLAMA_BASE_URL points to %s: medical text would leave this machine "
+            "(Organic Law 2004-63 art. 52 requires authorisation for transfers abroad)",
+            ollama_host,
+        )
+    if settings.environment == "production" and any(
+        "localhost" in origin or "127.0.0.1" in origin for origin in settings.cors_origins
+    ):
+        logger.warning("CORS_ORIGINS still allows localhost in production: set the real origin")
     yield
     # The AI package keeps one shared HTTP client to Ollama; close it on shutdown.
     try:
@@ -58,6 +71,7 @@ async def security_headers(
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    docs_enabled = settings.environment != "production"  # no public API explorer in production
     app = FastAPI(
         title="WASSEL CARE API",
         version=settings.version,
@@ -66,9 +80,9 @@ def create_app() -> FastAPI:
             "Prototype de navigation et de coordination des soins. Ne pose pas de diagnostic, "
             "ne fait pas de triage, ne prescrit pas. Données synthétiques uniquement."
         ),
-        docs_url="/api/docs",
+        docs_url="/api/docs" if docs_enabled else None,
         redoc_url=None,
-        openapi_url="/api/openapi.json",
+        openapi_url="/api/openapi.json" if docs_enabled else None,
         lifespan=lifespan,
     )
     app.add_middleware(

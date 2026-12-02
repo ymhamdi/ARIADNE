@@ -34,6 +34,7 @@ _Last updated: 2026-11-29 (project start)._
 | 21 | Docker Compose deployment | Implemented, **not executed** (no Docker on this machine) | 2026-12-01: `docker-compose.yml` (postgres:16-alpine + healthcheck + volume, backend with `alembic upgrade head` then uvicorn `--proxy-headers`, nginx frontend on :8080), `backend/Dockerfile` (python:3.12-slim, non-root, runtime deps only), `frontend/Dockerfile` (node:24-alpine → nginx:alpine), `frontend/nginx.conf` (SPA fallback, `/api` proxy, `client_max_body_size 12m`, security headers, no-cache shell/sw.js), `.dockerignore` files, `.env.example`, `scripts/bootstrap_env.py` (run: `.env` created, re-run keeps values). Validated statically only: YAML parsed, build contexts/Dockerfiles/env names/nginx limits checked by script; lockfile contains the musl bindings needed on Alpine | Lead / Database |
 | 22 | Browser end-to-end verification (desktop / tablet / phone) | Not started | | QA |
 | 23 | Documentation + Annex A / Annex B drafts + demo script | Partial | 2026-11-30: `docs/ANNEX_A_DRAFT.md` written. It is draft v0 of all 5 official templates, with every statement tagged FACT / SPEC SITUATION / ASSUMPTION / DESIGN and 10 external sources checked on 29–30 Nov. **No user interview and no clinician review has taken place yet**; validation actions V1–V6 are PLANNED. `docs/TEAM_TASKS.md` written: roles, file ownership, dependencies, schedule to 4 Dec, definition of done, medical-verification workstream, Git conventions. Team name, member names and validation contacts are still to be filled in. The Annex B draft and the demo script have not been started. | Docs |
+| 24 | Security audit: authorization matrix (76 routes x 8 actors), IDOR, grants, tokens, uploads, headers/CORS, secrets, logs, AI isolation | Tested (3 fixes applied; 2 findings open as strict xfail; TLS not implemented) | 2026-12-02, `docs/SECURITY.md`. `tests/test_security_authz.py` (13), `tests/test_security_sharing_auth.py` (18 incl. 2 strict xfail), `tests/test_security_uploads_ai.py` (9). Fixed: logout now revokes tokens (`token_version` bump, `test_logout_revokes_the_token_server_side`; `tests/test_audit.py` adapted), role refusals audited in `api/deps.py` (`test_role_refusals_are_audited_with_the_route_template`), `hide_parameters=True` in `database/session.py` (`test_sql_errors_never_embed_bound_values`). Open: M-2 nginx `X-Forwarded-For` spoofing (`test_reverse_proxy_overwrites_x_forwarded_for`), L-1 shared-document existence oracle (`test_grantee_cannot_tell_an_unshared_document_from_a_missing_one`), M-3 no TLS. Full suite `pytest -m "not ollama"`: 260 passed, 1 skipped, 2 xfailed; ruff check + format clean; real model `pytest -m ollama -k injection`: 1 passed | Security |
 
 ## Environment verification (dev machine, 2026-11-29)
 
@@ -151,6 +152,22 @@ nginx) and `frontend/nginx.conf` (`client_max_body_size 12m` on `/api`, JSON 413
   4. API semantics: `PUT /admin/services/{id}` with `availability_verified: true` re-stamps `availability_verified_at = now` even when the admin only edited the name; consider keeping the existing date unless re-verified.
   5. `GET /admin/users` has no verification filter: the "pending doctors" panel lists `role=doctor&limit=200` and filters `pending` client-side. A `verification=pending` filter would scale better.
 
+- **Security audit, 2026-12-02 (details in `docs/SECURITY.md` §5):**
+  1. `docs/API.md` §2: `POST /auth/logout` is no longer "stateless; audit entry only": it bumps `token_version`, so
+     every token of the user is revoked (204 unchanged). The comment in `frontend/src/contexts/AuthContext.tsx`
+     ("The logout endpoint is stateless") is now stale.
+  2. `docs/API.md` §9 + `services/access.py` (L-1): answer `document_not_found` / `preparation_not_found` instead of
+     `no_active_grant` on `/shared/documents/{id}` and `/shared/preparations/{id}` when no active grant covers the
+     item's patient (existence oracle); keep `no_active_grant` on `/shared/patients/{id}*`. Then drop the strict
+     xfail of `test_grantee_cannot_tell_an_unshared_document_from_a_missing_one`.
+  3. `frontend/nginx.conf:35` (M-2): replace `$proxy_add_x_forwarded_for` by `$remote_addr` (nginx is the edge
+     proxy; uvicorn trusts `'*'` and takes the left-most entry). Then drop the strict xfail of
+     `test_reverse_proxy_overwrites_x_forwarded_for`.
+  4. `app/core/config.py` (L-6), production only: disable `/api/docs`, require explicit `CORS_ORIGINS`, refuse an
+     `OLLAMA_BASE_URL` that is not local (health data must not leave the host, Law 2004-63 art. 52).
+  5. Deployment (M-3): TLS termination + HSTS before any use outside `localhost`; random `DEMO_PASSWORD` for any
+     shared demo (L-5).
+
 ## Known limitations
 
 _To be completed as the build progresses._
@@ -161,9 +178,9 @@ Backend core (2026-11-30):
   Per e-mail: `LOGIN_MAX_ATTEMPTS` failures within `LOGIN_LOCKOUT_MINUTES` give a lockout of the same length.
   Per IP: 4 × that threshold (`IP_ATTEMPTS_FACTOR`), so NAT / proxy / demo-room users are not all locked out
   by a few typos.
-* Logout is stateless (audit entry only); a token stays valid until it expires unless the password is changed
-  or the account is deactivated (both bump `token_version`). Changing the password also ends the current
-  session: the client must sign in again.
+* Logout, password change and deactivation bump `token_version`: every token of the account stops working
+  at once (security audit 2026-12-02; logout therefore ends the user's sessions on every device). Changing
+  the password also ends the current session: the client must sign in again.
 * Failed logins on an existing account are audited with that account as `actor_id`, so the owner sees the
   attempts in `/audit/mine`. Unknown e-mails are audited without any e-mail.
 * Account deletion keeps `ai_interactions` rows for statistics but removes their `user_id`, `output` and
@@ -190,3 +207,5 @@ Backend records (2026-11-30):
   prototype's data volume but would need SQL full-text search at scale.
 * Deleting a document does not edit preparation inputs that list its id (`inputs.document_ids` is JSON).
 * `/shared/patients` is not audited (it lists only what the patient chose to share); per-patient views are.
+* Security residual risks (TLS, DB columns not encrypted, in-memory throttling, metadata in the admin audit log,
+  unverified caregivers, no antivirus, no key rotation): `docs/SECURITY.md` §5-§6.

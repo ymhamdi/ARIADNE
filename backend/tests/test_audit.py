@@ -26,6 +26,7 @@ def test_audit_mine_returns_only_my_events(client: TestClient, db: Session) -> N
     assert client.post("/api/auth/logout", headers=auth_headers(patient)).status_code == 204
     assert client.post("/api/auth/logout", headers=auth_headers(other)).status_code == 204
 
+    db.refresh(patient)  # logout revoked the previous token (token_version bump)
     r = client.get(MINE, headers=auth_headers(patient))
     assert r.status_code == 200
     body = r.json()
@@ -47,9 +48,11 @@ def test_audit_mine_returns_only_my_events(client: TestClient, db: Session) -> N
 
 def test_audit_mine_pagination_auth_and_validation(client: TestClient, db: Session) -> None:
     user = make_user(db)
+    for _ in range(3):  # each logout revokes the token: sign the next request with a fresh one
+        db.refresh(user)
+        assert client.post("/api/auth/logout", headers=auth_headers(user)).status_code == 204
+    db.refresh(user)
     headers = auth_headers(user)
-    for _ in range(3):
-        client.post("/api/auth/logout", headers=headers)
     page = client.get(MINE, headers=headers, params={"limit": 2, "offset": 2}).json()
     assert (page["total"], len(page["items"]), page["limit"], page["offset"]) == (3, 1, 2, 2)
     assert client.get(MINE).status_code == 401

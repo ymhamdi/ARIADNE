@@ -57,7 +57,7 @@ Paginated lists: **Page[T]** `{ items: T[]; total: number; limit: number; offset
 |---|---|---|---|---|
 | POST | `/auth/register` | public | **RegisterIn** | 201 **TokenOut** · 409 `email_already_registered` · 422 |
 | POST | `/auth/login` | public | **LoginIn** | **TokenOut** · 401 `invalid_credentials` · 403 `account_disabled` · 429 `too_many_attempts` |
-| POST | `/auth/logout` | any | – | 204 (stateless; audit entry only) |
+| POST | `/auth/logout` | any | – | 204 — revokes **all** of the user's tokens (token_version bump): other tabs/devices get 401 |
 | GET | `/auth/me` | any | – | **UserOut** |
 | PATCH | `/users/me` | any | **UserUpdate** | **UserOut** |
 | POST | `/users/me/password` | any | **PasswordChangeIn** | 204 · 400 `invalid_current_password` · 429 `too_many_attempts` (all existing tokens become invalid: log in again) |
@@ -295,9 +295,10 @@ FollowUpOut { consultations: ConsultationOut[]; care_plans: CarePlanOut[]; appoi
 ```
 Every successful per-patient read is audited (`shared.document.view`, `shared.document.download`,
 `shared.preparation.view`, `shared.followup.view`, `shared.patient.view`) and every refusal is audited with outcome
-`denied`; the `/shared/patients` list itself is not audited. When the grant was revoked or has expired,
-`/shared/documents/{id}` answers 404 `no_active_grant`; a document outside an active grant answers 404
-`document_not_found`. Grantees see shared preparations with `inputs`, `ai_draft` and `validation` emptied, and the
+`denied`; the `/shared/patients` list itself is not audited. No existence oracle: eligibility is checked first (unverified doctor → 403 for every id), then a
+missing id and an id belonging to a patient who never granted you anything both answer 404
+`document_not_found` / `preparation_not_found`. Only a former grantee (grant revoked or expired) gets 404
+`no_active_grant`; a document outside an active grant answers 404 `document_not_found`. Grantees see shared preparations with `inputs`, `ai_draft` and `validation` emptied, and the
 grant view lists only `ready` preparations. A past `expires_at`, or an edit that would leave nothing shared → 422.
 
 ## 10. Audit (`api/audit.py`)
