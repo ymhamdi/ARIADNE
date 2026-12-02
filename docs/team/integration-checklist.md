@@ -8,7 +8,7 @@ Track Phase 2 through Phase 5 readiness across all seven workstreams. Every inte
 
 - [ ] Git repo pushed on `ariadne/dev`; CI lint/test workflow verification pending remote Actions run
 - [ ] `docker-compose.yml` brings up `pgvector/pgvector:pg16`, FastAPI backend, async worker, and Next.js frontend *(`docker-compose.yml` created; live container verification pending Docker Desktop on host)*
-- [ ] Alembic creates all isolated PostgreSQL schemas (`iam`, `audit`, `patient_core`, `documents`, `medication`, `caregivers`, `coordination`, `condition_registry`, `cancer`, `diabetes`, `ai_assistant`) *(Migrations `0001_init_schemas_and_iam.py` and `0002_phase3_patient_core_coordination_ai.py` written; live Postgres run pending)*
+- [ ] Alembic creates all isolated PostgreSQL schemas (`iam`, `audit`, `patient_core`, `documents`, `medication`, `caregivers`, `coordination`, `condition_registry`, `cancer`, `diabetes`, `ai_assistant`) *(Migrations `0001_init_schemas_and_iam.py` and `0002_phase3_core_coord_ai.py` written; live Postgres run pending)*
 - [x] `POST /api/v1/auth/register`, `login`, `refresh`, `me` passing with JWT + active role/org context headers *(verified in-memory SQLite pytest)*
 - [x] `PolicyEngine.authorize(...)` 5-gate check + `AuditEvent` append-only logger passing RBAC tests *(verified in-memory SQLite pytest)*
 - [x] `backend/app/shared/` canonical enums, DTOs, pagination, and `ErrorResponse` handler active

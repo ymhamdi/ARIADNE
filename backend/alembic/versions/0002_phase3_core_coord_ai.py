@@ -1,6 +1,6 @@
 """Create Phase 3/4 tables for patient_core, coordination, and ai_assistant schemas.
 
-Revision ID: 0002_phase3_patient_core_coordination_ai
+Revision ID: 0002_phase3_core_coord_ai
 Revises: 0001_init_schemas_and_iam
 Create Date: 2026-12-02
 """
@@ -8,11 +8,11 @@ Create Date: 2026-12-02
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from alembic import op
 
+from alembic import op
 from app.ai.models import EMBEDDING_DIMENSIONS, EmbeddingVector
 
-revision: str = "0002_phase3_patient_core_coordination_ai"
+revision: str = "0002_phase3_core_coord_ai"
 down_revision: str | Sequence[str] | None = "0001_init_schemas_and_iam"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
@@ -320,7 +320,10 @@ def upgrade() -> None:
         schema="coordination",
     )
     op.create_index(
-        "ix_care_tasks_patient_status", "care_tasks", ["patient_id", "status"], schema="coordination"
+        "ix_care_tasks_patient_status",
+        "care_tasks",
+        ["patient_id", "status"],
+        schema="coordination",
     )
 
     op.create_table(
