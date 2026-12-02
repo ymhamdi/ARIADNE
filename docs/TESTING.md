@@ -7,7 +7,7 @@ were really run are reported here; anything not executed is listed under "Not ve
 
 | Suite | Command (Windows, from the folder shown) | Last result (2026-12-02) |
 |---|---|---|
-| Backend, SQLite in-memory | `backend> .venv\Scripts\python -m pytest -m "not ollama" -q` | **263 passed, 1 skipped (PostgreSQL-only migration test), 0 failed**, exit 0 (includes the security agent's uncommitted `tests/test_security_*.py`; counts from the progress output: `addopts` already has `-q`, so do not add another) |
+| Backend, SQLite in-memory | `backend> .venv\Scripts\python -m pytest -m "not ollama" -q` | **263 passed, 1 skipped (PostgreSQL-only migration test), 0 failed**, exit 0 — after the B1 fix and its regression test (commit `a500835`): **264 passed, 1 skipped** (includes the security agent's uncommitted `tests/test_security_*.py`; counts from the progress output: `addopts` already has `-q`, so do not add another) |
 | Backend, real model (llama3.1:8b on :11434) | `backend> .venv\Scripts\python -m pytest -m ollama -q` | **7 passed**, exit 0 |
 | Backend on PostgreSQL | `backend> scripts\dev_postgres.py start`, then `TEST_DATABASE_URL` = `scripts\dev_postgres.py url --test` and the SQLite command | not re-run in this pass (last run: see PROJECT_STATUS row 16) |
 | Frontend types | `frontend> npm run typecheck` | exit 0 |
@@ -59,7 +59,7 @@ changes (`app/api/deps.py`, `app/database/session.py`, `app/services/auth_servic
 | Directory + map | Filters, list, Leaflet map, detail drawer | 51 centres, Tunis + Cardiologie → 4, OSM map, centre sheet with provenance | pass |
 | Upload PDF (dialog) | Encrypted upload, text layer extracted | Redirect to document, "Texte du PDF", provenance badge | pass |
 | Upload PNG | OCR status honest | "OCR n'est pas installée", manual text offered | pass (OCR itself not verified) |
-| Grounded AI summary | Quotes verified, nothing invented | 13 quotes verified / 0 rejected, 35 s — **but the free-text overview is wrong (bug B1)** | fail (content) |
+| Grounded AI summary | Quotes verified, nothing invented | 13 quotes verified / 0 rejected, 35 s — the free-text overview was wrong (bug B1) | fail at test time → **fixed** in `a500835` (re-run on the real model: unsafe overview replaced, only quoted points shown) |
 | Preparation: new → save draft | Editor of the new draft | **Error page "Page introuvable" (bug B2)** → fixed, re-tested OK | pass after fix |
 | Preparation: AI → edit → ready | Origin badges kept, "Modifié", ready | 40–42 s, 5 items / 2 rejected, edits keep origin, ready | pass (bug B5 cosmetic) |
 | Share with Dr Karim | Duplicate refused clearly; edit adds items | 409 message "Un accès actif existe déjà…", edit → 3 docs + 2 preps | pass |
@@ -89,7 +89,7 @@ an edited module. No horizontal overflow at 390 / 820 / 1366 px on the screens c
 | B2 | High (demo path) | Frontend routes | Two routes shared one object-form `lazy`. React Router 8.5.3 clears loaded keys in place (`lib/router/router.js:1644-1646`), so saving a new preparation showed "Page introuvable". The same latent bug affected `/doctor` → `/caregiver` in one tab. | fixed (`src/routes.tsx`, `src/test/routes.test.ts`) |
 | B3 | Medium | Frontend auth guard | After an explicit logout, the next account to sign in was sent to the previous user's page. The caregiver landed on Salma's record, which was audited as a consultation. | fixed (`RequireAuth.tsx`, 2 tests) |
 | B4 | Medium-low | Frontend AI status | With Ollama stopped, the header still showed "IA locale connectée" next to the "indisponible" banner, for up to 60 s. | fixed (`services/queryClient.ts`, `src/test/queryClient.test.ts`) |
-| B5 | Low | Backend AI preparation | The rejection code `ungrounded_gap` is shown untranslated, because it is missing from `REJECTION_LABELS_FR` (`app/ai/preparation.py:42-58`; returned by `validators.py:582`). "Sources non utilisées par l'IA : D7" exposes internal ids. | open (AI owner) |
+| B5 | Low | Backend AI preparation | The rejection code `ungrounded_gap` is shown untranslated, because it is missing from `REJECTION_LABELS_FR` (`app/ai/preparation.py:42-58`; returned by `validators.py:582`). "Sources non utilisées par l'IA : D7" exposes internal ids. | **fixed** in `a500835` (French label added; unused sources described by type, no ids) |
 | B6 | Low | Frontend tabs | The tab bar overflowed by 1 px vertically, so a scrollbar showed on Windows. | fixed (`components/ui/Tabs.tsx`) |
 | B8 | Low-medium (phones) | Frontend toasts | On phones, bottom toasts (z-60) covered the sticky save bar of the preparation review and the buttons of bottom-sheet confirm dialogs, so a tap on "Supprimer" hit the toast. Hovering pauses the timer, so the toast can stay. | fixed: toasts are top-anchored below `lg` (`components/ui/Toast.tsx`). Trade-off: a new toast can cover the safety banner or the account menu for 5 s (it can be dismissed). |
 | B7 | Low | Frontend data layer | After deleting a document or preparation, the detail query refetches the deleted id once (404 in the console). | open |
