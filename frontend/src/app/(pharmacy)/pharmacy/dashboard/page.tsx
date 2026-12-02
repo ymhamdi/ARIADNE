@@ -1,15 +1,13 @@
-import { AppShell } from "@/components/layout/AppShell";
-import { Alert, Card } from "@/components/ui";
+"use client";
 
-export default function PharmacyDashboardPlaceholder() {
+import { AppShell } from "@/components/layout/AppShell";
+import { PharmacyWorkspace, usePharmacyApi } from "@/features/pharmacy-workspace";
+
+export default function PharmacyDashboardPage() {
+  const api = usePharmacyApi();
   return (
     <AppShell title="Pharmacy Workspace">
-      <Card title="Prescription Verification & Dispensing" subtitle="Owned by Member 4 (Phase 3)">
-        <Alert tone="info">
-          Phase 2 route shell ready. Member 4 implements least-privilege Rx verification and
-          dispense recording here.
-        </Alert>
-      </Card>
+      <PharmacyWorkspace api={api} />
     </AppShell>
   );
 }
