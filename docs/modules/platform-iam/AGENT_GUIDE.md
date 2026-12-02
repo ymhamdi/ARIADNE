@@ -73,7 +73,7 @@ See [authorization-rbac.md](../../security/authorization-rbac.md) and [consent-a
 | Component | Status | Notes |
 |---|---|---|
 | Shared Contracts & ADRs | Implemented | Canonical enums, schemas, errors, and EventBus in `app/shared/` & `app/events/` |
-| Auth, IAM, RBAC, Orgs & Audit | Implemented | Tested with SQLite in-memory schema map (`8/8` pytest); Postgres + Alembic migration untested locally without Docker |
-| Condition Registry & Slot Wrapper | Not Started (Phase 3 ready) | Schema reserved in `0001_init_schemas_and_iam.py`; API/slot wrapper planned next |
+| Auth, IAM, RBAC, Orgs & Audit | Implemented | 5-gate `PolicyEngine`, immutable `AuditEvent`, `CareTeamMembership` + clinician share roster lookup verified in SQLite pytest |
+| Condition Registry & Slot Wrapper | Implemented | `condition_registry` schema & `0003_condition_registry.py` (Postgres upgrade pending), API + `ConditionCaseActivated`, `ConditionRegistryAdapter`, & `frontend/src/features/conditions/` slots |
 | Docker Compose, CI & Alembic | Implemented (Unverified locally) | Files created; `docker compose up` and `alembic upgrade head` require Docker/PostgreSQL on host |
 | Frontend Shell, Auth & UI Kit | Implemented | `tsc`, `eslint`, `vitest` (`2/2`), and `next build` passing |

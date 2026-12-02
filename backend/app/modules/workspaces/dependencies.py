@@ -8,8 +8,10 @@ the coordination one, whose patient-owner lookup goes through Patient Core.
 
 from fastapi import Depends
 
-from app.core.dependencies import get_audit_service, get_org_service
+from app.core.dependencies import get_audit_service, get_consent_service, get_org_service
 from app.modules.audit.interfaces import AuditServiceProtocol
+from app.modules.condition_registry.dependencies import get_condition_registry_service
+from app.modules.condition_registry.interfaces import ConditionRegistryServiceProtocol
 from app.modules.coordination.dependencies import (
     get_coordination_policy_engine,
     get_coordination_service,
@@ -18,12 +20,12 @@ from app.modules.coordination.dependencies import (
 from app.modules.coordination.service import CoordinationService
 from app.modules.organizations.interfaces import OrganizationServiceProtocol
 from app.modules.patient_core.interfaces import PatientCoreServiceProtocol
-from app.modules.workspaces.adapters import PatientCoreDirectoryAdapter
-from app.modules.workspaces.mocks import (
-    get_mock_care_team_directory,
-    get_mock_condition_registry,
-    get_mock_medication,
+from app.modules.workspaces.adapters import (
+    CareTeamDirectoryAdapter,
+    ConditionRegistryAdapter,
+    PatientCoreDirectoryAdapter,
 )
+from app.modules.workspaces.mocks import get_mock_medication
 from app.modules.workspaces.ports import (
     CareTeamDirectoryPort,
     ConditionRegistryPort,
@@ -31,7 +33,7 @@ from app.modules.workspaces.ports import (
     PatientDirectoryPort,
 )
 from app.modules.workspaces.service import WorkspaceService
-from app.security.interfaces import PolicyEngineProtocol
+from app.security.interfaces import ConsentServiceProtocol, PolicyEngineProtocol
 
 
 def get_patient_directory(
@@ -46,14 +48,19 @@ def get_medication() -> MedicationPort:
     return get_mock_medication()
 
 
-def get_condition_registry() -> ConditionRegistryPort:
-    """MOCK_ADAPTER until Member 1's `ConditionRegistryService` is merged."""
-    return get_mock_condition_registry()
+def get_condition_registry(
+    service: ConditionRegistryServiceProtocol = Depends(get_condition_registry_service),
+) -> ConditionRegistryPort:
+    """Member 1's real ConditionRegistryService."""
+    return ConditionRegistryAdapter(service)
 
 
-def get_care_team_directory() -> CareTeamDirectoryPort:
-    """MOCK_ADAPTER until Member 1 adds `list_clinician_patients` to `OrganizationService`."""
-    return get_mock_care_team_directory()
+def get_care_team_directory(
+    org_service: OrganizationServiceProtocol = Depends(get_org_service),
+    consent_service: ConsentServiceProtocol = Depends(get_consent_service),
+) -> CareTeamDirectoryPort:
+    """Member 1's real care-team & share-grant directory."""
+    return CareTeamDirectoryAdapter(org_service, consent_service)
 
 
 def get_workspace_service(

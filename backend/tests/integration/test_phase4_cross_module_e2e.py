@@ -97,6 +97,7 @@ def test_unified_app_cross_module_workflow(
                 DataCategory.ALLERGIES,
                 DataCategory.ENCOUNTERS,
                 DataCategory.CARE_TASKS,
+                DataCategory.DIABETES,
             ],
         ),
     )
@@ -117,7 +118,16 @@ def test_unified_app_cross_module_workflow(
     assert timeline.status_code == 200
     assert any(item["event_type"] == "CareTaskCreated" for item in timeline.json()["items"])
 
-    # 4. Doctor reads unified Workspace Brief (real patient_core profile, allergies, timeline)
+    # 4. Doctor reads live roster + unified brief (real care-team, patient_core, and registry)
+    roster = client.get("/api/v1/workspaces/doctor/patients", headers=doc_headers)
+    assert roster.status_code == 200, roster.text
+    roster_body = roster.json()
+    assert len(roster_body["items"]) == 1
+    assert roster_body["items"][0]["patient_id"] == str(patient_id)
+    assert roster_body["items"][0]["display_name"] == "Sarah Benali"
+    assert roster_body["items"][0]["open_task_count"] == 1
+    assert roster_body["mock_sections"] == []
+
     brief = client.get(
         f"/api/v1/workspaces/doctor/patients/{patient_id}/brief",
         headers=doc_headers,
@@ -125,6 +135,24 @@ def test_unified_app_cross_module_workflow(
     assert brief.status_code == 200, brief.text
     assert brief.json()["profile"]["display_name"] == "Sarah Benali"
     assert brief.json()["allergies"][0]["substance"] == "Penicillin"
+    assert "active_medications" in brief.json()["withheld_sections"]
+    assert brief.json()["mock_sections"] == []
+
+    # 4b. Activate a Diabetes condition case (in-scope doctor via ConditionRegistry)
+    cond = client.post(
+        f"/api/v1/patients/{patient_id}/condition-cases",
+        headers=doc_headers,
+        json={"module_type": "diabetes"},
+    )
+    assert cond.status_code == 201, cond.text
+    brief_with_case = client.get(
+        f"/api/v1/workspaces/doctor/patients/{patient_id}/brief",
+        headers=doc_headers,
+    )
+    assert brief_with_case.status_code == 200
+    assert [c["module_type"] for c in brief_with_case.json()["active_condition_cases"]] == [
+        "diabetes"
+    ]
 
     # 5. Patient invokes AI Q&A / Consultation Prep (real PolicyEngine + draft status)
     prep = client.post(

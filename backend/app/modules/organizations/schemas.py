@@ -60,3 +60,9 @@ class CareTeamMembershipDTO(BaseDTO):
     status: str
     start_at: datetime
     end_at: datetime | None
+
+
+class ClinicianPatientLinkDTO(BaseDTO):
+    patient_id: UUID
+    relationship_role: str
+    since: datetime

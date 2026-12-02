@@ -36,6 +36,7 @@ from app.shared.enums import (
     AuditOutcome,
     ConsentDecision,
     GrantStatus,
+    GrantType,
 )
 from app.shared.errors import ErrorCode, WaselCareError
 from app.shared.schemas import ActorContext
@@ -334,3 +335,32 @@ class ConsentService:
         stmt = stmt.order_by(PatientAccessGrant.created_at.desc())
         rows = self._db.execute(stmt).scalars().all()
         return [AccessGrantDTO.model_validate(row) for row in rows]
+
+    def list_clinician_share_grants(
+        self,
+        clinician_user_id: UUID,
+        organization_id: UUID,
+    ) -> list[AccessGrantDTO]:
+        now = utc_now()
+        stmt = (
+            select(PatientAccessGrant)
+            .where(
+                PatientAccessGrant.status == GrantStatus.ACTIVE.value,
+                or_(
+                    (PatientAccessGrant.grant_type == GrantType.CLINICIAN_SHARE.value)
+                    & (PatientAccessGrant.grantee_user_id == clinician_user_id),
+                    (PatientAccessGrant.grant_type == GrantType.ORGANIZATION_SHARE.value)
+                    & (PatientAccessGrant.grantee_org_id == organization_id),
+                ),
+            )
+            .order_by(PatientAccessGrant.created_at.desc())
+        )
+        rows = self._db.execute(stmt).scalars().all()
+        active: list[AccessGrantDTO] = []
+        for row in rows:
+            if ensure_utc(row.valid_from) > now:
+                continue
+            if row.valid_until is not None and ensure_utc(row.valid_until) <= now:
+                continue
+            active.append(AccessGrantDTO.model_validate(row))
+        return active

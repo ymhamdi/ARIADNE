@@ -14,6 +14,7 @@ from app.modules.organizations.models import (
 from app.modules.organizations.schemas import (
     CareTeamAssignmentCreate,
     CareTeamMembershipDTO,
+    ClinicianPatientLinkDTO,
     OrganizationCreate,
     OrganizationDTO,
     OrganizationMembershipCreate,
@@ -178,14 +179,52 @@ class OrganizationService:
         if organization_id is None:
             return None
         now = utc_now()
-        stmt = select(CareTeamMembership).where(
-            CareTeamMembership.patient_id == patient_id,
-            CareTeamMembership.clinician_user_id == clinician_user_id,
-            CareTeamMembership.organization_id == organization_id,
-            CareTeamMembership.status == "active",
+        stmt = (
+            select(CareTeamMembership)
+            .where(
+                CareTeamMembership.patient_id == patient_id,
+                CareTeamMembership.clinician_user_id == clinician_user_id,
+                CareTeamMembership.organization_id == organization_id,
+                CareTeamMembership.status == "active",
+            )
+            .order_by(CareTeamMembership.start_at.desc())
         )
         rows = self._db.execute(stmt).scalars().all()
         for row in rows:
             if row.end_at is None or ensure_utc(row.end_at) > now:
                 return CareTeamMembershipDTO.model_validate(row)
         return None
+
+    def list_clinician_patients(
+        self,
+        clinician_user_id: UUID,
+        organization_id: UUID,
+    ) -> list[ClinicianPatientLinkDTO]:
+        if not self.has_active_org_membership(
+            clinician_user_id,
+            organization_id,
+            ActorRole.CLINICIAN,
+        ):
+            return []
+        now = utc_now()
+        stmt = (
+            select(CareTeamMembership)
+            .where(
+                CareTeamMembership.clinician_user_id == clinician_user_id,
+                CareTeamMembership.organization_id == organization_id,
+                CareTeamMembership.status == "active",
+            )
+            .order_by(CareTeamMembership.start_at.desc())
+        )
+        rows = self._db.execute(stmt).scalars().all()
+        links: dict[UUID, ClinicianPatientLinkDTO] = {}
+        for row in rows:
+            if row.end_at is not None and ensure_utc(row.end_at) <= now:
+                continue
+            if row.patient_id not in links:
+                links[row.patient_id] = ClinicianPatientLinkDTO(
+                    patient_id=row.patient_id,
+                    relationship_role=row.relationship_role,
+                    since=row.start_at,
+                )
+        return list(links.values())

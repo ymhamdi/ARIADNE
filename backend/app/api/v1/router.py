@@ -9,6 +9,7 @@ from app.ai.router import router as ai_router
 from app.core.config import get_settings
 from app.core.db import check_database_health, get_db
 from app.modules.audit.router import router as audit_router
+from app.modules.condition_registry.router import router as condition_registry_router
 from app.modules.coordination.router import router as coordination_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.patient_core.events import use_patient_core_event_session
@@ -49,13 +50,13 @@ api_v1_router.include_router(organizations_router)
 api_v1_router.include_router(audit_router)
 
 # Phase 3/4 Integrated Module routers
+api_v1_router.include_router(condition_registry_router)  # Member 1
 api_v1_router.include_router(patient_core_router)  # Member 2
 api_v1_router.include_router(coordination_router)  # Member 4
 api_v1_router.include_router(workspaces_router)  # Member 4
 api_v1_router.include_router(ai_router)  # Member 6
 
 # Remaining Phase 3 Module router registration points (wired via PR with Member 1):
-# - Member 1: condition_registry
 # - Member 2: documents, medication, caregivers
 # - Member 5: cancer
 # - Member 7: diabetes

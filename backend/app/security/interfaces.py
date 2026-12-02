@@ -62,3 +62,10 @@ class ConsentServiceProtocol(Protocol):
         active_only: bool = False,
     ) -> list[AccessGrantDTO]:
         """List grants issued for a patient."""
+
+    def list_clinician_share_grants(
+        self,
+        clinician_user_id: UUID,
+        organization_id: UUID,
+    ) -> list[AccessGrantDTO]:
+        """List active clinician_share / organization_share grants reaching this clinician."""

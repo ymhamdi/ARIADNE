@@ -5,6 +5,7 @@ from uuid import UUID
 
 from app.modules.organizations.schemas import (
     CareTeamMembershipDTO,
+    ClinicianPatientLinkDTO,
     OrganizationDTO,
     OrganizationMembershipDTO,
 )
@@ -35,3 +36,10 @@ class OrganizationServiceProtocol(Protocol):
         organization_id: UUID | None,
     ) -> CareTeamMembershipDTO | None:
         """Return active CareTeamMembership for a clinician treating a patient."""
+
+    def list_clinician_patients(
+        self,
+        clinician_user_id: UUID,
+        organization_id: UUID,
+    ) -> list[ClinicianPatientLinkDTO]:
+        """List patients linked to this clinician in an org via active CareTeamMembership."""
