@@ -51,6 +51,7 @@ from app.modules.coordination.models import (
     Referral,
     TestOrderReference,
 )
+from app.modules.coordination.notifications import NotificationTemplate
 from app.modules.coordination.ports import PatientCorePort
 from app.modules.coordination.schemas import (
     AppointmentCreate,
@@ -75,7 +76,7 @@ from app.shared.time import ensure_utc, utc_now
 
 EVENT_CARE_TASK_CREATED = "CareTaskCreated"
 PRODUCER_MODULE = "coordination"
-REMINDER_TEMPLATE = "care_task_due_reminder"
+REMINDER_TEMPLATE = NotificationTemplate.CARE_TASK_DUE_REMINDER.value
 REMINDER_LEAD_TIME = timedelta(hours=24)
 STATUS_UNKNOWN_NOTE = (
     "Due date passed without a recorded outcome. Follow-up status unknown: "
@@ -677,6 +678,20 @@ class CoordinationService:
     # Internals
     # =========================================================================================
 
+    def sweep_overdue_tasks(self, *, now: datetime | None = None) -> int:
+        """Flag overdue tasks of ALL patients (for a scheduled job). Returns how many were flagged.
+
+        Lazily, the same evaluation already runs whenever a patient's tasks are read; the sweep
+        makes sure clinicians are told even when nobody opens the list.
+        """
+        stmt = select(CareTask).where(
+            CareTask.status.in_([s.value for s in OVERDUE_ELIGIBLE_STATUSES]),
+            CareTask.due_at.is_not(None),
+        )
+        return self._flag(
+            self._db.execute(stmt).scalars().all(), now or utc_now(), request_id=SYSTEM_REQUEST_ID
+        )
+
     def _flag_overdue(self, patient_id: UUID, now: datetime, *, request_id: str) -> None:
         candidates: Sequence[CareTask] = (
             self._db.execute(
@@ -689,19 +704,25 @@ class CoordinationService:
             .scalars()
             .all()
         )
+        self._flag(candidates, now, request_id=request_id)
+
+    def _flag(self, candidates: Sequence[CareTask], now: datetime, *, request_id: str) -> int:
         # Compared in Python so naive SQLite datetimes and aware Postgres ones behave the same.
         flagged = [t for t in candidates if t.due_at is not None and ensure_utc(t.due_at) < now]
         if not flagged:
-            return
+            return 0
         for task in flagged:
             previous = task.status
             task.status = CareTaskStatus.STATUS_UNKNOWN.value
             task.status_note = STATUS_UNKNOWN_NOTE
             task.status_changed_at = now
             task.status_changed_by_user_id = None  # system, not a person
+            # The due-date reminder is stale now; ask for the outcome instead.
+            self._cancel_reminders(task.id)
+            self._notify_status_unknown(task, now)
             self._audit.record_event(
                 AuditEventCreate(
-                    patient_id=patient_id,
+                    patient_id=task.patient_id,
                     action=CoordinationAction.TASK_FLAG_UNKNOWN,
                     resource_type=CoordinationResource.CARE_TASK,
                     resource_id=str(task.id),
@@ -711,6 +732,30 @@ class CoordinationService:
                 )
             )
         self._db.commit()
+        return len(flagged)
+
+    def _notify_status_unknown(self, task: CareTask, now: datetime) -> None:
+        """Tell the authoring clinician and ask the patient to confirm. Runs once per flag."""
+        recipients: list[tuple[UUID, NotificationTemplate]] = []
+        if task.created_by_role == ActorRole.CLINICIAN.value:
+            recipients.append(
+                (task.created_by_user_id, NotificationTemplate.CARE_TASK_STATUS_UNKNOWN)
+            )
+        owner = self._patient_core.get_patient_user_id(task.patient_id)
+        if owner is not None and owner != task.created_by_user_id:
+            recipients.append((owner, NotificationTemplate.CARE_TASK_CONFIRM_OUTCOME))
+        for recipient, template in recipients:
+            self._db.add(
+                Notification(
+                    recipient_user_id=recipient,
+                    patient_id=task.patient_id,
+                    channel=NotificationChannel.IN_APP.value,
+                    template_key=template.value,
+                    payload_json={"care_task_id": str(task.id)},
+                    scheduled_at=now,
+                    delivery_status=NotificationDeliveryStatus.QUEUED.value,
+                )
+            )
 
     def _queue_reminder(self, task: CareTask) -> None:
         if task.due_at is None:
