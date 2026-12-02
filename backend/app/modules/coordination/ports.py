@@ -1,11 +1,8 @@
 """Consumer-side ports for upstream services the Coordination module depends on.
 
-These Protocols describe ONLY what `coordination` needs from Member 2's `patient_core`. The real
-`PatientCoreServiceProtocol` is not merged yet, so `coordination/mocks.py` provides a
-`MOCK_ADAPTER`.
-
-Integration TODO (Phase 4): once `app.modules.patient_core.interfaces` exists, add a thin adapter
-implementing this port in `coordination/dependencies.py` and delete the mock.
+These Protocols describe ONLY what `coordination` needs from Member 2's `patient_core`.
+Production wiring: `coordination/adapters.py::PatientCoreAdapter` over the real
+`PatientCoreServiceProtocol`. Tests may still use `coordination/mocks.py`.
 """
 
 from typing import Protocol, runtime_checkable

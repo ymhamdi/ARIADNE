@@ -76,8 +76,12 @@ def test_unknown_patient_is_404_for_authorized_actor(
     client: TestClient, world: World, patient_core: MockPatientCoreService
 ) -> None:
     patient_core.mark_unknown(world.pid)
-    res = client.get(world.url("care-tasks"), headers=world.patient.headers)
+    # The care-team doctor passes the relationship gate, then the record is missing -> 404.
+    res = client.get(world.url("care-tasks"), headers=world.doctor.headers)
     _assert_error(res, 404, ErrorCode.RESOURCE_NOT_FOUND)
+    # A "patient" with no owned record has no relationship at all -> 403, never a 404 probe.
+    own = client.get(world.url("care-tasks"), headers=world.patient.headers)
+    _assert_error(own, 403, ErrorCode.ACCESS_DENIED_RELATIONSHIP)
 
 
 def test_patching_unknown_task_is_404(client: TestClient, world: World) -> None:
