@@ -196,8 +196,10 @@ export function createMockDoctorWorkspaceApi(options: MockDoctorOptions = {}): D
         organization_id: SYNTHETIC_DOCTOR_IDS.clinicId,
         clinician_user_id: "00000000-0000-4000-8000-0000000000d1",
         encounter_type: body.encounter_type,
-        start_at: body.start_at,
-        status: "open",
+        start_at: body.start_at ?? now().toISOString(),
+        end_at: body.end_at ?? null,
+        status: body.status ?? "in_progress",
+        reason: body.reason ?? null,
       };
     },
     async createNote(encounterId, body) {
@@ -206,10 +208,14 @@ export function createMockDoctorWorkspaceApi(options: MockDoctorOptions = {}): D
         encounter_id: encounterId,
         patient_id: SYNTHETIC_DOCTOR_IDS.patientA,
         author_user_id: "00000000-0000-4000-8000-0000000000d1",
+        author_role: "clinician",
+        organization_id: SYNTHETIC_DOCTOR_IDS.clinicId,
         note_type: body.note_type,
         body: body.body,
         signature_status: body.signature_status,
         signed_at: body.signature_status === "signed" ? now().toISOString() : null,
+        parent_note_id: null,
+        ai_generation_id: null,
       };
     },
     async issuePrescription(patientId, body): Promise<PrescriptionIssuedDTO> {

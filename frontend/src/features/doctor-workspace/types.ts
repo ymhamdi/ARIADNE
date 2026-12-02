@@ -2,8 +2,9 @@
  * Doctor workspace types.
  *
  * - BFF read models mirror `backend/app/modules/workspaces/schemas.py` (Member 4).
- * - Encounter / note / prescription write shapes follow docs/contracts/data-dictionary.md §2 and
- *   §4. Member 2 owns those endpoints; adjust here if their final DTOs differ.
+ * - Encounter and note shapes match Member 2's `patient_core` schemas (branch
+ *   `PatientCoreBackend`, 2026-12-02). Prescription shapes follow data-dictionary §4 until
+ *   Member 2 ships the `medication` module.
  */
 import type { DataCategory, VerificationStatus } from "@/lib/types/contracts";
 import type { AppointmentDTO, CareTaskDTO } from "@/features/care-coordination";
@@ -90,13 +91,22 @@ export interface DoctorPatientBriefDTO {
 
 // --- Member 2 write contracts (encounters, notes, prescriptions) -----------------------------
 
-export type EncounterType = "consultation" | "tele_followup" | "hospitalization" | "discharge";
-export type NoteType = "consultation" | "progress" | "discharge_summary" | "addendum";
+export type EncounterType =
+  | "consultation"
+  | "hospitalization"
+  | "discharge"
+  | "telehealth"
+  | "emergency"
+  | "follow_up";
+export type NoteType = "consultation" | "progress" | "discharge" | "addendum";
 export type SignatureStatus = "draft" | "signed" | "amended";
 
 export interface EncounterCreate {
   encounter_type: EncounterType;
-  start_at: string;
+  start_at?: string | null;
+  end_at?: string | null;
+  status?: "planned" | "in_progress" | "completed" | "cancelled";
+  reason?: string | null;
 }
 
 export interface EncounterDTO {
@@ -106,7 +116,9 @@ export interface EncounterDTO {
   clinician_user_id: string;
   encounter_type: EncounterType;
   start_at: string;
+  end_at: string | null;
   status: string;
+  reason: string | null;
 }
 
 export interface ClinicalNoteCreate {
@@ -120,10 +132,14 @@ export interface ClinicalNoteDTO {
   encounter_id: string;
   patient_id: string;
   author_user_id: string;
+  author_role: string;
+  organization_id: string | null;
   note_type: NoteType;
   body: string;
   signature_status: SignatureStatus;
   signed_at: string | null;
+  parent_note_id: string | null;
+  ai_generation_id: string | null;
 }
 
 export type Route = "oral" | "topical" | "inhaled" | "subcutaneous" | "intramuscular" | "intravenous" | "other";

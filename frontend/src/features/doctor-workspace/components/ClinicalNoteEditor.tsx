@@ -19,7 +19,7 @@ const MAX_BODY = 20000;
 const NOTE_TYPES: Record<Exclude<NoteType, "addendum">, string> = {
   consultation: "Consultation note",
   progress: "Progress note",
-  discharge_summary: "Discharge summary",
+  discharge: "Discharge note",
 };
 
 /**
