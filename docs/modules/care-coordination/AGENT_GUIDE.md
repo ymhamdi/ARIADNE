@@ -94,6 +94,7 @@ Branch `feat/m4-youssef-care-coordination` (2026-12-02).
 | Test orders (`TestOrderReference`) | Service-level only | Creating an order also creates a `lab_test` task; `record_test_result` closes it. No REST endpoint (contract proposal below). |
 | Patient Core dependency | **MOCK_ADAPTER** | `coordination/mocks.py` until Member 2 merges `PatientCoreService`. |
 | Reusable task board UI (`features/care-coordination`) | Implemented, tested with mock adapter | `<CareTaskBoard />`, `<CareTaskForm />`, live + mock API adapters. `vitest` 8 tests in `tests/professional/CareTaskBoard.test.tsx`. |
+| Care plan & referral UI (`<CarePlanPanel />`, `<ReferralPanel />`) | Implemented, tested with mock adapter (branch `feat/m4-youssef-care-plans-referrals-ui`) | Read-only for patients/caregivers (`canCreate={false}`); clinicians create plans (optionally linked to a visible condition record, review date not in the past) and referrals (optional tracked follow-up → linked `referral_follow_up` task). Mounted in the doctor workspace "Plans & referrals" tab; new plans become selectable in the task form. `vitest` 6 tests in `tests/professional/CarePlansReferrals.test.tsx`. |
 
 ### Access rules as implemented
 

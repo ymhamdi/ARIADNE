@@ -120,7 +120,7 @@ export function createMockCoordinationApi(options: MockCoordinationOptions = {})
     if (viewer !== "clinician") forbid(`Role '${viewer}' cannot author coordination items.`);
   }
 
-  return {
+  const api: CoordinationApi = {
     isMock: true,
     async listCarePlans() {
       return [...plans];
@@ -230,6 +230,23 @@ export function createMockCoordinationApi(options: MockCoordinationOptions = {})
     },
     async createReferral(patientId, body) {
       requireClinician();
+      let followUpTaskId: string | null = null;
+      if (body.follow_up_due_at) {
+        if (new Date(body.follow_up_due_at).getTime() <= now().getTime()) {
+          throw new WaselCareApiError(400, "VALIDATION_ERROR", "follow_up_due_at must be in the future.", {
+            field: "follow_up_due_at",
+          });
+        }
+        // Mirrors the server: a linked `referral_follow_up` task is created with the referral.
+        const task = await api.createTask(patientId, {
+          title: `Specialist visit: ${body.target_specialty}`,
+          task_type: "referral_follow_up",
+          description: "Created with the referral. Confirm once the visit has happened.",
+          due_at: body.follow_up_due_at,
+          condition_case_id: body.condition_case_id ?? null,
+        });
+        followUpTaskId = task.id;
+      }
       const referral: ReferralDTO = {
         ...authored(now()),
         id: mockId(),
@@ -240,10 +257,11 @@ export function createMockCoordinationApi(options: MockCoordinationOptions = {})
         condition_case_id: body.condition_case_id ?? null,
         reason: body.reason,
         status: "requested",
-        follow_up_task_id: null,
+        follow_up_task_id: followUpTaskId,
       };
       referrals.push(referral);
       return referral;
     },
   };
+  return api;
 }

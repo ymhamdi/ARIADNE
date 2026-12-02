@@ -6,6 +6,13 @@ export { CareTaskBoard } from "@/features/care-coordination/components/CareTaskB
 export type { CareTaskBoardProps } from "@/features/care-coordination/components/CareTaskBoard";
 export { CareTaskForm } from "@/features/care-coordination/components/CareTaskForm";
 export type { CareTaskFormProps } from "@/features/care-coordination/components/CareTaskForm";
+export { CarePlanPanel } from "@/features/care-coordination/components/CarePlanPanel";
+export type {
+  CarePlanPanelProps,
+  ConditionCaseOption,
+} from "@/features/care-coordination/components/CarePlanPanel";
+export { ReferralPanel } from "@/features/care-coordination/components/ReferralPanel";
+export type { ReferralPanelProps } from "@/features/care-coordination/components/ReferralPanel";
 export { TaskStatusBadge } from "@/features/care-coordination/components/TaskStatusBadge";
 export {
   formatDateTime,
