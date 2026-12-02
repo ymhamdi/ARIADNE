@@ -91,3 +91,16 @@ The roster cannot be built without it (cross-module reads of `iam.*` are forbidd
 
 ### Hand-off (Member 1)
 Mount `app.modules.workspaces.router` in `app/api/v1/router.py` (one line, after the coordination router).
+
+### Clinic portal (`/clinic/dashboard`) — branch `feat/m4-youssef-clinic-workspace`
+
+| Component | Status | Evidence / notes |
+|---|---|---|
+| Provisional patient registration | Implemented; request/response aligned with Member 2's `patient_core` (branch `PatientCoreBackend`) | Validated demographics (Path B of `patient-registration.md`), optional primary clinician (`initial_clinician_user_id`). The 43-character claim code is shown once, wraps, and can be copied or printed. The live adapter maps the nested `PatientCreateResponseDTO` and refuses a non-provisional result. |
+| Care-team assignment | Implemented, tested against MOCK_ADAPTER | Role presets (GP / endocrinologist / oncologist / consultant) pre-select categories; condition records only for the matching specialty; staff can narrow before saving. |
+| Appointment scheduling | Implemented, tested against MOCK_ADAPTER | Uses the coordination API (`clinic_staff` may create appointments); future-only, location required in person; upcoming list per patient. |
+| Tests | `vitest` 5 tests in `tests/professional/ClinicWorkspace.test.tsx`; `next build` OK | Not yet run against a live backend. |
+
+Requests for teammates:
+- **Member 1 (proposal):** `GET /api/v1/organizations/{org_id}/memberships?role=clinician` → `[{user_id, display_name}]`, so clinic staff can pick a clinician. Mocked until then.
+- **Member 2:** done on their side (`PatientCoreBackend`): `POST /api/v1/patients` by clinic staff returns `{patient, profile, identifiers, claim_code}`. Still missing: a clinic-wide patient list, so the portal works with patients registered in the session or pasted by id.
