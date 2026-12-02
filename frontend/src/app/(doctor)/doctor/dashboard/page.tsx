@@ -1,15 +1,13 @@
-import { AppShell } from "@/components/layout/AppShell";
-import { Alert, Card } from "@/components/ui";
+"use client";
 
-export default function DoctorDashboardPlaceholder() {
+import { AppShell } from "@/components/layout/AppShell";
+import { PatientRoster, useDoctorWorkspaceApi } from "@/features/doctor-workspace";
+
+export default function DoctorDashboardPage() {
+  const api = useDoctorWorkspaceApi();
   return (
     <AppShell title="Doctor Workspace">
-      <Card title="Clinician Roster & Patient Brief" subtitle="Owned by Member 4 (Phase 3)">
-        <Alert tone="info">
-          Phase 2 route shell ready. Member 4 implements assigned patient roster, consultation
-          notes, prescription authoring, and Condition/AI slots here.
-        </Alert>
-      </Card>
+      <PatientRoster api={api} />
     </AppShell>
   );
 }

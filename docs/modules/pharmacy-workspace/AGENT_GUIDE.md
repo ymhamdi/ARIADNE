@@ -65,5 +65,8 @@ See [prescription-and-dispensing.md](../../workflows/prescription-and-dispensing
 ## 15. Current Implementation Status
 | Component | Status | Notes |
 |---|---|---|
-| Pharmacy BFF Endpoint | Not Started | Planned Phase 3 |
-| Pharmacy Portal UI | Not Started | Planned Phase 3 |
+| `GET /workspaces/pharmacy/dispense-history` | Implemented, tested (branch `feat/m4-youssef-workspaces-bff`) | Pharmacist role **and** an active organization of type `pharmacy` (a pharmacist membership in a clinic is refused). Rows come only from the active pharmacy; each row carries prescription-line data + patient initials, never a `patient_id`. Audited. Paginated. |
+| Medication dependency | **MOCK_ADAPTER** | `MedicationPort.list_dispense_events_for_pharmacy` until Member 2 merges `MedicationService`; response carries `is_mock: true`. |
+| Pharmacy Portal UI | Not started in this branch | See `feat/m4-youssef-pharmacy-workspace`. |
+
+Proposal for Member 2: expose `list_dispense_events_for_pharmacy(pharmacy_org_id, *, limit, offset) -> (list[DispenseRecordRef], total)` on `MedicationServiceProtocol`, returning the minimal row shape in `workspaces/ports.py::DispenseRecordRef`.
