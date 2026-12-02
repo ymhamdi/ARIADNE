@@ -117,3 +117,19 @@ Branch `feat/m4-youssef-care-coordination` (2026-12-02).
 ### Contract change proposals
 - `GET/POST /api/v1/patients/{patient_id}/test-orders` and `POST /api/v1/test-orders/{id}/result` (service methods exist; REST waits for agreement).
 - `PATCH /api/v1/appointments/{id}` and `PATCH /api/v1/referrals/{id}` for status changes (confirm / complete / cancel).
+
+### Integration with Member 2's `patient_core` — branch `feat/m4-youssef-patient-core-adapters` (2026-12-02)
+
+This branch merges Member 2's `PatientCoreBackend` and replaces the Patient Core mocks with real adapters. **Merge it only after `PatientCoreBackend` is on `dev`.**
+
+| What | Status | Evidence |
+|---|---|---|
+| `coordination/adapters.py::PatientCoreAdapter` | Real | `patient_exists`, owner `user_id` via `PatientCoreServiceProtocol`. |
+| PolicyEngine owner lookup | Real | `get_coordination_policy_engine` resolves "who owns this patient" through the same port, so `patient_id != user_id` works (patients reach their own tasks; strangers get 403). |
+| `workspaces/adapters.py::PatientCoreDirectoryAdapter` | Real | Doctor brief profile, allergies (with Member 2 provenance) and timeline come from `patient_core`; `mock_sections` no longer lists them. |
+| `CareTaskCreated` → Member 2 timeline | Tested | Their `register_patient_core_event_handlers` projects the task; it shows up in the doctor brief's recent timeline. |
+| Tests | `test_patient_core_integration.py` 3 passed; all Member 4 suites 79 passed | Patients created through `PatientCoreService` (real identity mapping), provisional patient gets no reminder. |
+
+**For Member 2:** 8 of the 17 `tests/patient_core` tests fail on `PatientCoreBackend` by itself with the FastAPI version `pyproject.toml` resolves today (0.165): `bind_patient_core_event_session` sets a ContextVar in a sync generator dependency and resets it in a different context (`ValueError: Token ... was created in a different Context`). Member 4 therefore builds `PatientCoreService` directly instead of using `get_patient_core_service`; switch back once that is fixed.
+
+**For Member 1:** `core.dependencies.get_policy_engine` should use the real owner resolver (`PatientCoreService.get_patient_owner_user_id`) once `patient_core` lands; then `get_coordination_policy_engine` can go. The app also needs to call `register_patient_core_event_handlers(bus)` at start-up for the timeline projection.

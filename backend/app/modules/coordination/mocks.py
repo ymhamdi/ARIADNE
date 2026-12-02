@@ -2,8 +2,8 @@
 
 !!! These are NOT real integrations (AGENTS.md rule 13). !!!
 
-`MockPatientCoreService` stands in for Member 2's `PatientCoreService`. It follows the Phase 2
-identity rule used by the PolicyEngine (`patient_id == user_id`) until `patient_core` exists.
+`MockPatientCoreService` is a test double for Member 2's `PatientCoreService` (production uses
+`adapters.PatientCoreAdapter`). It follows the Phase 2 identity rule (`patient_id == user_id`).
 Only synthetic identifiers may be registered here.
 """
 
