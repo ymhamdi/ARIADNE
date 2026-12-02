@@ -1,0 +1,1 @@
+"""Offline AI evaluation harness, synthetic PDF fixtures, and safety/isolation test suite."""

@@ -76,7 +76,9 @@ This IS the AI module; all capabilities adhere strictly to [ai-safety-and-evalua
 ## 15. Current Implementation Status
 | Capability | Status | Notes |
 |---|---|---|
-| Shared Infra & Safety Contract | Defined (Phase 1) | `ADR-007` |
-| Model Gateway (`mock` + live) | Not Started | Planned Phase 3 |
-| RAG Q&A / Plain Explain / Prep / Handover | Not Started | Planned Phase 3–4 |
-| Coordination / Medication Flags | Proposed | Planned Phase 4 |
+| Shared Infra & Safety Contract | Implemented (`Real PolicyEngine` + `AuditService` + `EventBus`) | `ai_assistant` ORM models, `PromptRegistryService`, safety & citation validators |
+| Model Gateway (`mock` + live) | Implemented (`Mock` tested in CI; `Gemini` live-tested; `OpenAI`/`Ollama` unverified live) | `MockModelGateway`, `GeminiModelGateway` (`gemini-flash-lite-latest` + `gemini-embedding-001`), `OpenAIModelGateway`, `OllamaModelGateway` |
+| RAG Q&A / Plain Explain | Implemented (`Simulated Mock` + `Real Gemini`; `MOCK_ADAPTER` for unmerged vault) | `PermissionFilteredRetriever` enforcing `PolicyEngine.get_allowed_categories` |
+| Consultation Prep / Handover Draft | Implemented (`MOCK_ADAPTER` for M1/M2/M4/M5/M7 services) | Condition-aware routing (`cancer` / `diabetes` isolated by permitted categories), `/api/v1/ai/*` router ready for M1 mount |
+| Coordination / Medication Flags | Implemented (`MOCK_ADAPTER` for M2/M4 services) | Non-diagnostic `status_unknown` & duplicate-medication review flags |
+| Frontend AI Widgets | Implemented & Unit Tested (`vitest`, `tsc`, `eslint`) | `<PatientQAPanel />`, `<HandoverDraftPanel />`, `<ConsultationPrepCard />`, `<AIAssistantSlot />`, `<CitationList />` ready for M3/M4 pages |

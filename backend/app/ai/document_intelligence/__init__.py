@@ -1,0 +1,1 @@
+"""Document Intelligence pipeline: PDF/OCR parsing, classification, and fact extraction."""
