@@ -1,15 +1,10 @@
-import { AppShell } from "@/components/layout/AppShell";
-import { Alert, Card } from "@/components/ui";
+"use client";
 
-export default function CaregiverDashboardPlaceholder() {
-  return (
-    <AppShell title="Caregiver Workspace">
-      <Card title="Caregiver Limited View" subtitle="Owned by Member 3 (Phase 3)">
-        <Alert tone="info">
-          Phase 2 route shell ready. Displays only explicitly delegated patient tasks and
-          appointments.
-        </Alert>
-      </Card>
-    </AppShell>
-  );
+import { useCareApi } from "@/features/patient-dashboard";
+import { CaregiverHome, useCaregiverPortalApi } from "@/features/caregiver-access";
+
+export default function CaregiverDashboardPage() {
+  const portalApi = useCaregiverPortalApi();
+  const careApi = useCareApi();
+  return <CaregiverHome portalApi={portalApi} careApi={careApi} />;
 }
