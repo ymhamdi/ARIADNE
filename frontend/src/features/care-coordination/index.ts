@@ -17,5 +17,5 @@ export {
   localInputToIso,
   type CoordinationApi,
 } from "@/features/care-coordination/api";
-export { createMockCoordinationApi } from "@/features/care-coordination/mocks";
+export { buildSyntheticTasks, createMockCoordinationApi } from "@/features/care-coordination/mocks";
 export type * from "@/features/care-coordination/types";
