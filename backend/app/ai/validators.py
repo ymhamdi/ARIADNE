@@ -495,6 +495,46 @@ def find_forbidden(text: str | None, sources: Iterable[str | None] = ()) -> list
 
 
 # --------------------------------------------------------------------------------------------
+# (a bis) Result interpretation and unsupported values (document summaries)
+# --------------------------------------------------------------------------------------------
+
+# Judgement words about results. A summary must report what the document says, never judge a
+# value ("dans l'intervalle de référence", "normal", "équilibré"...): judging is the clinician's
+# role and a wrong judgement is false reassurance. Normalised forms, whole-word matches.
+_RESULT_JUDGEMENT_TEXT = (
+    "normal normale normaux normales anormal anormale anormaux anormales norme normes "
+    "intervalle eleve elevee eleves elevees bas basse basses haut haute hauts hautes "
+    "augmente augmentee augmentes augmentees diminue diminuee diminues diminuees "
+    "satisfaisant satisfaisante satisfaisants satisfaisantes rassurant rassurante rassurants "
+    "rassurantes inquietant inquietante inquietants inquietantes correct correcte corrects "
+    "correctes conforme conformes equilibre equilibree equilibres equilibrees optimal optimale "
+    "optimaux optimales pathologique pathologiques physiologique physiologiques excessif "
+    "excessive insuffisant insuffisante limite limites "
+    "abnormal range elevated high low increased decreased within satisfactory reassuring "
+    "worrying optimal pathological"
+)
+_RESULT_JUDGEMENT_WORDS = frozenset(_RESULT_JUDGEMENT_TEXT.split())
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def find_result_judgements(text: str, *, reported_in: str | None = None) -> list[str]:
+    """Judgement words in ``text`` that are not the reported wording of ``reported_in``."""
+    words = set(normalize_text(text).split()) & _RESULT_JUDGEMENT_WORDS
+    if reported_in:
+        words -= set(normalize_text(reported_in).split())
+    return sorted(words)
+
+
+def _numbers(text: str) -> set[float]:
+    return {float(match.replace(",", ".")) for match in _NUMBER.findall(text)}
+
+
+def numbers_supported(text: str, source: str) -> bool:
+    """Every number written in ``text`` also appears in ``source`` (06 == 6, 6,8 == 6.8)."""
+    return _numbers(text) <= _numbers(source)
+
+
+# --------------------------------------------------------------------------------------------
 # (b) Consultation preparation references
 # --------------------------------------------------------------------------------------------
 

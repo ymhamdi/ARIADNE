@@ -214,8 +214,45 @@ def test_validate_summary_counts_and_drops() -> None:
         "items_verified": 2,
         "items_rejected": 2,
     }
-    assert stats["rejections"] == {"ungrounded_quote": 1, "forbidden_interpretation": 1}
+    assert stats["rejections"] == {"ungrounded_quote": 1, "result_interpretation": 1}
     assert any("écartés" in lim for lim in summary.limitations)
+    # the model's own "limitations" are unverifiable statements: never shown
+    assert not any("référence" in lim for lim in summary.limitations)
+
+
+def test_summary_never_judges_or_invents_a_value() -> None:
+    """Regression (browser QA, 2 Dec 2026): the real model wrote that an HbA1c of 6,8 % was
+    "dans l'intervalle de référence" (reference 4,0-6,0 %) and that reference values were
+    missing."""
+    document = "HbA1c : 6,8 % (valeurs de référence 4,0 - 6,0 %). Glycémie à jeun : 1,05 g/L."
+    raw = RawSummary.model_validate(
+        {
+            "key_points": [
+                {
+                    "quote": "HbA1c : 6,8 %",
+                    "text": "HbA1c à 6,8 %, dans l'intervalle de référence.",
+                },
+                {"quote": "HbA1c : 6,8 %", "text": "HbA1c à 7,2 %."},
+                {"quote": "Glycémie à jeun : 1,05 g/L", "text": "Glycémie à jeun : 1,05 g/L."},
+            ],
+            "dates": [],
+            "summary": "L'HbA1c est de 6,8 %, dans l'intervalle de référence.",
+            "limitations": ["Les valeurs de référence du glucose sont absentes."],
+        }
+    )
+    summary, stats = validate_summary(
+        raw,
+        document_text=document,
+        analysed_chars=len(document),
+        truncated=False,
+        model="llama3.1:8b",
+        generated_at=datetime(2026, 12, 2, tzinfo=UTC),
+    )
+    assert [k.text for k in summary.key_points] == ["Glycémie à jeun : 1,05 g/L."]
+    assert stats["rejections"]["result_interpretation"] == 1
+    assert stats["rejections"]["unsupported_number"] == 1
+    assert stats["summary_removed"] is True and "intervalle" not in summary.summary
+    assert not any("glucose" in lim for lim in summary.limitations)
 
 
 def test_validate_summary_replaces_unsafe_narrative_and_truncation_note() -> None:

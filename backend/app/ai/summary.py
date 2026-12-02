@@ -18,7 +18,14 @@ from typing import Any
 from app.ai.client import ChatOutcome, chat_json
 from app.ai.prompts import SUMMARY_PROMPT_VERSION, SUMMARY_SYSTEM_PROMPT, summary_user_message
 from app.ai.schemas import RawGroundedItem, RawSummary, summary_format
-from app.ai.validators import MAX_ITEM_TEXT_CHARS, MAX_QUOTE_CHARS, find_forbidden, is_grounded
+from app.ai.validators import (
+    MAX_ITEM_TEXT_CHARS,
+    MAX_QUOTE_CHARS,
+    find_forbidden,
+    find_result_judgements,
+    is_grounded,
+    numbers_supported,
+)
 from app.core.time import utcnow
 from app.schemas.documents import DocumentAISummary, GroundedItem, Grounding
 
@@ -35,7 +42,8 @@ DISCLAIMER_FR = (
 )
 SUMMARY_REMOVED_FR = (
     "Résumé rédigé non affiché : il ne respectait pas les règles de sécurité (diagnostic, "
-    "conseil, avis sur l'urgence ou interprétation). Consultez les points vérifiés ci-dessous."
+    "conseil, avis sur l'urgence, interprétation d'un résultat ou valeur absente du document). "
+    "Consultez les points vérifiés ci-dessous."
 )
 SUMMARY_EMPTY_FR = "Aucun résumé rédigé n'a été produit ; consultez les points vérifiés ci-dessous."
 
@@ -88,6 +96,10 @@ def validate_summary(
                 reason = "ungrounded_quote"
             elif (text, quote) in seen:
                 reason = "duplicate"
+            elif not numbers_supported(text, quote):
+                reason = "unsupported_number"  # a value the quote does not contain
+            elif find_result_judgements(text, reported_in=quote):
+                reason = "result_interpretation"  # judging a value the document only reports
             else:
                 violations = find_forbidden(text, [quote]) + [
                     v for v in find_forbidden(quote) if v.category == "instruction"
@@ -106,23 +118,27 @@ def validate_summary(
     items_verified = len(key_points) + len(dates)
 
     narrative = raw.summary.strip()
+    # The narrative has no quote of its own: no "reported wording" exemption for judgements,
+    # and every value it writes must exist somewhere in the document.
     narrative_violations = find_forbidden(narrative, [document_text])
-    summary_removed = bool(narrative_violations)
-    if summary_removed:
-        rejections[f"summary_forbidden_{narrative_violations[0].category}"] += 1
+    if narrative_violations:
+        narrative_reason: str | None = f"summary_forbidden_{narrative_violations[0].category}"
+    elif find_result_judgements(narrative):
+        narrative_reason = "summary_result_interpretation"
+    elif not numbers_supported(narrative, document_text):
+        narrative_reason = "summary_unsupported_number"
+    else:
+        narrative_reason = None
+    summary_removed = narrative_reason is not None
+    if narrative_reason:
+        rejections[narrative_reason] += 1
         narrative = SUMMARY_REMOVED_FR
     elif not narrative or len(narrative) > 2000:
         narrative = SUMMARY_EMPTY_FR
 
+    # The model's own "limitations" are unverifiable statements about the document (a real run
+    # claimed reference values were missing while quoting them): only code-generated facts remain.
     limitations: list[str] = []
-    for text in raw.limitations[:MAX_LIMITATIONS]:
-        text = text.strip()
-        if not text:
-            continue
-        if len(text) > 300 or find_forbidden(text, [document_text]):
-            rejections["limitation_rejected"] += 1
-            continue
-        limitations.append(text)
     if truncated:
         limitations.append(
             f"Document long : seuls les {_french_int(analysed_chars)} premiers caractères "
@@ -156,6 +172,7 @@ def validate_summary(
         "items_rejected": items_total - items_verified,
         "rejections": dict(rejections),
         "summary_removed": summary_removed,
+        "model_limitations_ignored": len(raw.limitations),
         "truncated": truncated,
     }
     return summary, stats

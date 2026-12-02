@@ -46,6 +46,7 @@ REJECTION_LABELS_FR: dict[str, str] = {
     "ai_origin_not_allowed": "origine IA non autorisée dans cette rubrique",
     "missing_quote": "extrait du document manquant",
     "ungrounded_quote": "extrait introuvable dans la source",
+    "ungrounded_gap": "information manquante sans lien avec vos saisies",
     "forbidden_diagnosis": "diagnostic ou hypothèse",
     "forbidden_treatment": "conseil de traitement ou de dose",
     "forbidden_urgency": "avis sur l'urgence ou la gravité",
@@ -336,7 +337,21 @@ def validate_preparation(
         and not any(s.ref in it.refs for section in PREP_SECTIONS for it in kept[section])
     ]
     if unused:
-        all_warnings.append("Sources non utilisées par l'IA : " + ", ".join(unused) + ".")
+        documents = sum(1 for ref in unused if ref.startswith("D"))
+        consultations = len(unused) - documents
+        parts = [
+            f"{count} {noun}"
+            for count, noun in (
+                (documents, "document(s)"),
+                (consultations, "consultation(s) passée(s)"),
+            )
+            if count
+        ]
+        all_warnings.append(
+            "Non repris par l'IA : "
+            + " et ".join(parts)
+            + " que vous aviez sélectionné(s). Relisez-les vous-même avant la consultation."
+        )
 
     content = PreparationContent(
         summary=summary,
