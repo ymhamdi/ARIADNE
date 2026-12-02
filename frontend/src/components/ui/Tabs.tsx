@@ -63,7 +63,7 @@ export function Tabs({ items, label, value, defaultValue, onValueChange, classNa
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="-mx-1 flex gap-1 overflow-x-auto border-b border-ink-200 px-1"
+        className="-mx-1 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-ink-200 px-1"
       >
         {items.map((item) => {
           const selected = item.id === active;

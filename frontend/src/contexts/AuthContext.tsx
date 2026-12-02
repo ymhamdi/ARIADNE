@@ -145,7 +145,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           await authApi.logout();
         } catch {
-          // The logout endpoint is stateless (audit only): the local session ends anyway.
+          // The server revokes every token of this account (token_version bump, audited), so
+          // other tabs/devices get a 401 and show "session expired". If the call fails, the
+          // local session still ends here.
         }
       }
       endSession(reason);

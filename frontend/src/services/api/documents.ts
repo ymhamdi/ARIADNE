@@ -138,6 +138,9 @@ export async function openOrSaveFile(
   { disposition, fallbackFilename }: OpenFileOptions,
 ): Promise<void> {
   const viewer = disposition === 'inline' ? window.open('', '_blank') : null;
+  // 'noopener' would make window.open return null and break the blob hand-off below, so cut the
+  // back-reference by hand: the new tab cannot reach or navigate this one (reverse tabnabbing).
+  if (viewer) viewer.opener = null;
   try {
     const file = await getBlob(url, { disposition });
     const filename = file.filename ?? fallbackFilename;

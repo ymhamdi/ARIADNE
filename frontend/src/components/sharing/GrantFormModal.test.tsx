@@ -120,7 +120,10 @@ describe('GrantFormModal', { timeout: 15_000 }, () => {
 
     // Summary before confirmation; nothing sent yet.
     expect(await screen.findByText('Personne autorisée')).toBeInTheDocument();
-    expect(screen.getByText(/aidant\.test@example\.com · Aidant/)).toBeInTheDocument();
+    expect(
+      screen.getByText("Aidant dont le compte utilise l'adresse : aidant.test@example.com"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Vérifiez cette adresse e-mail/)).toBeInTheDocument();
     expect(api.calls.some((call) => call.method === 'POST')).toBe(false);
 
     await user.click(screen.getByRole('button', { name: 'Confirmer le partage' }));

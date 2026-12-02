@@ -116,9 +116,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={api}>
       {children}
       {createPortal(
+        // Below lg: top-anchored under the 4 rem header. At the bottom, toasts covered the sticky save
+        // bars and the actions of bottom-sheet dialogs on phones (E2E QA 2026-12-02).
         <section
           aria-label={t('ui.toastRegion')}
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:items-end lg:pb-6"
+          className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 p-4 pt-[calc(4.5rem+env(safe-area-inset-top))] lg:top-auto lg:bottom-0 lg:items-end lg:pt-4 lg:pb-6"
         >
           {toasts.map((toast) => (
             <ToastItem key={toast.id} toast={toast} onDismiss={dismiss} />

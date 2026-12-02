@@ -1,5 +1,6 @@
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryClient } from '@tanstack/react-query';
 
+import { aiKeys } from './api/ai';
 import { ApiError, toApiError } from './http';
 
 declare module '@tanstack/react-query' {
@@ -19,8 +20,19 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
   return failureCount < MAX_RETRIES;
 }
 
+/** The local model is down or not pulled: the header AI status must not keep saying "connected". */
+const AI_DOWN_CODES = new Set(['ai_unavailable', 'ai_model_missing']);
+
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
+    mutationCache: new MutationCache({
+      onError: (error) => {
+        // Refresh the AI status now instead of waiting for its 60 s poll.
+        if (AI_DOWN_CODES.has(toApiError(error).code)) {
+          void client.invalidateQueries({ queryKey: aiKeys.status() });
+        }
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -31,6 +43,7 @@ export function createQueryClient(): QueryClient {
       },
     },
   });
+  return client;
 }
 
 export const queryClient = createQueryClient();

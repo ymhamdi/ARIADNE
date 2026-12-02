@@ -21,13 +21,17 @@ interface PageModule {
   default: ComponentType;
 }
 
-/** Lazy page: code-split, loaded before the navigation completes. */
+/**
+ * Lazy page: code-split, loaded before the navigation completes. Every route needs its OWN object:
+ * React Router clears each loaded key of a `lazy` object in place, so an object shared by two routes
+ * leaves the second one without a component (blank "page not found" until a full reload).
+ */
 function page(load: () => Promise<PageModule>) {
   return { Component: async () => (await load()).default };
 }
 
-const preparationEditor = page(() => import('./pages/patient/PreparationEditorPage'));
-const granteeDashboard = page(() => import('./pages/shared/GranteeDashboardPage'));
+const preparationEditor = () => page(() => import('./pages/patient/PreparationEditorPage'));
+const granteeDashboard = () => page(() => import('./pages/shared/GranteeDashboardPage'));
 
 export const routes: RouteObject[] = [
   {
@@ -80,8 +84,8 @@ export const routes: RouteObject[] = [
                     path: 'patient/preparations',
                     lazy: page(() => import('./pages/patient/PreparationsPage')),
                   },
-                  { path: 'patient/preparations/new', lazy: preparationEditor },
-                  { path: 'patient/preparations/:preparationId', lazy: preparationEditor },
+                  { path: 'patient/preparations/new', lazy: preparationEditor() },
+                  { path: 'patient/preparations/:preparationId', lazy: preparationEditor() },
                   { path: 'patient/care', lazy: page(() => import('./pages/patient/CarePage')) },
                   {
                     path: 'patient/sharing',
@@ -91,11 +95,11 @@ export const routes: RouteObject[] = [
               },
               {
                 element: <RequireAuth roles={['doctor']} />,
-                children: [{ path: 'doctor', lazy: granteeDashboard }],
+                children: [{ path: 'doctor', lazy: granteeDashboard() }],
               },
               {
                 element: <RequireAuth roles={['caregiver']} />,
-                children: [{ path: 'caregiver', lazy: granteeDashboard }],
+                children: [{ path: 'caregiver', lazy: granteeDashboard() }],
               },
               {
                 element: <RequireAuth roles={['doctor', 'caregiver']} />,

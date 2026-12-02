@@ -49,6 +49,8 @@
   },
   "summary": {
     "who": "Personne autorisée",
+    "caregiverEmail": "Aidant dont le compte utilise l'adresse : {{email}}",
+    "caregiverEmailCheck": "Vérifiez cette adresse e-mail : l'accès sera donné au compte aidant qui l'utilise.",
     "documents": "Documents",
     "preparations": "Préparations de consultation",
     "permissions": "Ce que la personne pourra faire",

@@ -36,6 +36,22 @@ describe('RequireAuth', () => {
     expect(router.state.location.pathname).toBe('/login');
   });
 
+  it('keeps the return path after an expired session', async () => {
+    renderAt('/patient/documents', { status: 'anonymous', logoutReason: 'expired' });
+    expect(
+      await screen.findByText('Page de connexion (retour : /patient/documents)'),
+    ).toBeInTheDocument();
+  });
+
+  it('drops the return path after an explicit logout (next account starts at its home)', async () => {
+    const { router } = renderAt('/patient/documents', {
+      status: 'anonymous',
+      logoutReason: 'manual',
+    });
+    expect(await screen.findByText('Page de connexion (retour : aucun)')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
   it("sends a signed-in user with the wrong role to that role's home", async () => {
     const { router } = renderAt('/patient/documents', { user: makeUser({ role: 'doctor' }) });
     expect(await screen.findByText('Accueil médecin')).toBeInTheDocument();

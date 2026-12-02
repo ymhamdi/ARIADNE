@@ -1,0 +1,154 @@
+{
+  "name": "demo-smoke",
+  "description": "Read-only demo path over the four roles on the seeded data (no data is created or changed). Needs the seed state: Salma shares with Dr Karim (cardiology report + analyses + ready preparation + follow-up) and with Youssef (follow-up only).",
+  "steps": [
+    {
+      "name": "patient login",
+      "actions": [
+        { "viewport": [390, 844] },
+        { "goto": "/login" },
+        { "fill": ["Adresse e-mail", "patient.demo@example.com"] },
+        { "fill": ["Mot de passe", "${env:DEMO_PASSWORD}"] },
+        { "click": { "text": "Se connecter", "sel": "button" } },
+        { "waitUrl": "^/patient$" },
+        { "waitText": "Bonjour Salma" },
+        { "shots": "smoke-01-patient-dashboard" }
+      ]
+    },
+    {
+      "name": "navigator AI: cardiologue a Tunis accessible en metro",
+      "actions": [
+        { "click": "Navigateur" },
+        { "waitUrl": "^/patient/navigator" },
+        { "fill": ["Votre demande", "Je cherche un cardiologue à Tunis accessible en métro"] },
+        { "click": "Rechercher avec l'IA" },
+        { "sleep": 500 },
+        { "waitGone": "extrait les critères de votre demande", "timeout": 120000 },
+        { "expect": ["Critères extraits par l'IA", "Cardiologie", "Pourquoi cet établissement ?", "Appeler le 190 (SAMU)"] },
+        { "expectNot": ["L'IA locale est indisponible"] },
+        { "scrollTo": "Appeler le 190 (SAMU)" },
+        { "shots": "smoke-02-navigator-ai", "top": false }
+      ]
+    },
+    {
+      "name": "navigator AI: no match in Gafsa -> nearby fallback",
+      "actions": [
+        { "fill": ["Votre demande", "cardiologue à Gafsa"] },
+        { "click": "Rechercher avec l'IA" },
+        { "sleep": 500 },
+        { "waitGone": "extrait les critères de votre demande", "timeout": 120000 },
+        { "expect": ["Aucun résultat à Gafsa", "Hors du lieu demandé"] }
+      ]
+    },
+    {
+      "name": "navigator AI: symptom only -> no specialty inferred",
+      "actions": [
+        { "fill": ["Votre demande", "j'ai mal à la poitrine depuis ce matin"] },
+        { "click": "Rechercher avec l'IA" },
+        { "sleep": 500 },
+        { "waitGone": "extrait les critères de votre demande", "timeout": 120000 },
+        { "expect": ["Appeler le 190 (SAMU)", "ne déduit jamais une spécialité", "Chercher un médecin généraliste"] },
+        { "expectNot": ["Spécialité demandée : Cardiologie"] }
+      ]
+    },
+    {
+      "name": "structured search (no AI)",
+      "actions": [
+        { "click": "Par critères (sans IA)" },
+        { "fill": ["Spécialité", "Cardiologie"] },
+        { "fill": ["Lieu", "Sousse"] },
+        { "click": "Rechercher dans l'annuaire" },
+        { "waitText": "Critères choisis par vous" },
+        { "expect": ["Saisi par le patient", "Clinique Démo Émeraude"] }
+      ]
+    },
+    {
+      "name": "directory + map",
+      "actions": [
+        { "goto": "/directory" },
+        { "waitText": "51 établissements" },
+        { "waitText": "Leaflet", "timeout": 15000 },
+        { "expect": ["Données fictives"] },
+        { "shots": "smoke-03-directory" }
+      ]
+    },
+    {
+      "name": "documents: seeded report with extracted text",
+      "actions": [
+        { "click": "Documents" },
+        { "waitUrl": "^/patient/documents$" },
+        { "click": "Compte rendu de consultation de cardiologie (fictif)" },
+        { "waitUrl": "^/patient/documents/[0-9]+$" },
+        { "waitText": "Texte du document" },
+        { "shots": "smoke-04-document" }
+      ]
+    },
+    {
+      "name": "sharing + access log",
+      "actions": [
+        { "goto": "/patient/sharing" },
+        { "waitText": "Dr Karim Démo" },
+        { "click": "Journal d'accès" },
+        { "waitText": "Le journal ne contient aucune donnée médicale" },
+        { "shots": "smoke-05-access-log" }
+      ]
+    },
+    {
+      "name": "doctor sees only the shared items",
+      "actions": [
+        { "click": "Menu du compte" },
+        { "click": "Se déconnecter" },
+        { "waitUrl": "^/login" },
+        { "fill": ["Adresse e-mail", "dr.demo@example.com"] },
+        { "fill": ["Mot de passe", "${env:DEMO_PASSWORD}"] },
+        { "click": { "text": "Se connecter", "sel": "button" } },
+        { "waitUrl": "^/doctor$" },
+        { "waitText": "Salma Démo" },
+        { "click": "Ouvrir le dossier partagé" },
+        { "waitUrl": "^/shared/patients/[0-9]+" },
+        { "waitText": "Compte rendu de consultation de cardiologie (fictif)" },
+        { "expectNot": ["Ordonnance du 02/10/2026"] },
+        { "shots": "smoke-06-doctor-shared" }
+      ]
+    },
+    {
+      "name": "caregiver: follow-up only, lands on own home after the doctor's logout",
+      "actions": [
+        { "click": "Menu du compte" },
+        { "click": "Se déconnecter" },
+        { "waitUrl": "^/login" },
+        { "fill": ["Adresse e-mail", "aidant.demo@example.com"] },
+        { "fill": ["Mot de passe", "${env:DEMO_PASSWORD}"] },
+        { "click": { "text": "Se connecter", "sel": "button" } },
+        { "waitUrl": "^/caregiver$" },
+        { "waitText": "Salma Démo" },
+        { "click": "Ouvrir le dossier partagé" },
+        { "waitUrl": "^/shared/patients/[0-9]+" },
+        { "waitText": "Aucun document partagé" },
+        { "expectNot": ["Ajouter une consigne de suivi"] },
+        { "shots": "smoke-07-caregiver" }
+      ]
+    },
+    {
+      "name": "admin: statistics + audit log",
+      "actions": [
+        { "click": "Menu du compte" },
+        { "click": "Se déconnecter" },
+        { "waitUrl": "^/login" },
+        { "fill": ["Adresse e-mail", "admin.demo@example.com"] },
+        { "fill": ["Mot de passe", "${env:DEMO_PASSWORD}"] },
+        { "click": { "text": "Se connecter", "sel": "button" } },
+        { "waitUrl": "^/admin$" },
+        { "waitText": "Médecins en attente" },
+        { "shots": "smoke-08-admin" },
+        { "click": "Audit" },
+        { "waitUrl": "^/admin/audit" },
+        { "waitText": "Le journal ne contient aucune donnée médicale" },
+        { "shots": "smoke-09-admin-audit" },
+        { "click": "Menu du compte" },
+        { "click": "Se déconnecter" },
+        { "waitUrl": "^/login" }
+      ]
+    }
+  ]
+}

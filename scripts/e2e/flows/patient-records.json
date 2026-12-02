@@ -1,0 +1,95 @@
+{
+  "name": "patient-records",
+  "description": "Self-cleaning patient write path: upload a demo PDF, grounded AI summary, delete it; new preparation, AI organisation, edit, ready, delete. Uses the real local model (about 2 minutes).",
+  "steps": [
+    {
+      "name": "patient login",
+      "actions": [
+        { "viewport": [390, 844] },
+        { "goto": "/login" },
+        { "fill": ["Adresse e-mail", "patient.demo@example.com"] },
+        { "fill": ["Mot de passe", "${env:DEMO_PASSWORD}"] },
+        { "click": { "text": "Se connecter", "sel": "button" } },
+        { "waitUrl": "^/patient$" }
+      ]
+    },
+    {
+      "name": "upload a PDF through the dialog",
+      "actions": [
+        { "goto": "/patient/documents" },
+        { "click": "Ajouter un document" },
+        { "upload": { "css": "input[type=file]", "files": ["backend/demo_data/documents/suivi-glycemie-fictif.pdf"] } },
+        { "fill": ["Titre", "QA E2E - suivi glycémie"] },
+        { "fill": ["Catégorie", "Résultat d'analyse"] },
+        { "click": "Ajouter le document" },
+        { "waitUrl": "^/patient/documents/[0-9]+$", "timeout": 30000 },
+        { "waitText": "Texte du PDF" },
+        { "expect": ["Extrait d'un document", "FICHE DE SUIVI GLYCÉMIQUE"] }
+      ]
+    },
+    {
+      "name": "grounded AI summary",
+      "actions": [
+        { "click": "Générer le résumé IA" },
+        { "sleep": 1000 },
+        { "waitGone": "L'IA locale lit le document", "timeout": 150000 },
+        { "expect": ["Généré par l'IA", "Citation vérifiée dans le document", "vérifié(s) dans le texte"] },
+        { "scrollTo": "Régénérer le résumé" },
+        { "shots": "records-01-summary", "top": false }
+      ]
+    },
+    {
+      "name": "delete the uploaded document",
+      "actions": [
+        { "click": "Supprimer" },
+        { "click": "Supprimer" },
+        { "waitUrl": "^/patient/documents$" },
+        { "waitGone": "QA E2E - suivi glycémie" }
+      ]
+    },
+    {
+      "name": "new preparation draft opens the editor after saving",
+      "actions": [
+        { "goto": "/patient/preparations/new" },
+        { "fill": ["Titre de la préparation", "QA E2E - préparation"] },
+        { "fill": ["Motif de la consultation", "Suivi de ma glycémie"] },
+        { "click": "Ajouter une question" },
+        { "fill": ["Question 1", "Dois-je refaire une prise de sang avant le contrôle ?"] },
+        { "click": "Enregistrer le brouillon" },
+        { "waitUrl": "^/patient/preparations/[0-9]+$" },
+        { "waitText": "Organiser avec l'IA" }
+      ]
+    },
+    {
+      "name": "AI organisation -> edit -> ready",
+      "actions": [
+        { "click": "Organiser avec l'IA" },
+        { "sleep": 1500 },
+        { "waitGone": "L'IA locale organise vos informations", "timeout": 150000 },
+        { "expect": ["Contrôles automatiques", "Saisi par le patient"] },
+        { "click": { "text": "Modifier", "within": "Dois-je refaire une prise de sang" } },
+        { "fill": ["Modifier l'élément", "Dois-je refaire une prise de sang (glycémie) avant le contrôle ?"] },
+        { "click": "Valider" },
+        { "click": "Enregistrer la relecture" },
+        { "waitText": "Relecture enregistrée." },
+        { "expect": ["Modifié"] },
+        { "click": "Marquer comme prête" },
+        { "waitText": "Préparation marquée comme prête." },
+        { "shots": "records-02-preparation-ready" }
+      ]
+    },
+    {
+      "name": "delete the preparation",
+      "actions": [
+        { "click": "Supprimer" },
+        { "click": "Supprimer" },
+        { "waitUrl": "^/patient/preparations$" },
+        { "waitGone": "QA E2E - préparation" },
+        { "waitGone": "Préparation supprimée.", "timeout": 8000 },
+        { "click": "Menu du compte" },
+        { "click": "Se déconnecter" },
+        { "waitUrl": "^/login" }
+      ]
+    }
+  ]
+}

@@ -352,9 +352,18 @@ export function GrantFormModal({ grant, onClose }: GrantFormModalProps) {
           <dl className="grid gap-3 rounded-xl border border-brand-100 bg-brand-50 p-4 text-sm">
             <div>
               <dt className="font-medium text-ink-600">{t('summary.who')}</dt>
-              <dd className="font-semibold text-ink-900">
-                {granteeName} · {t(`common:enum.Role.${review.grantee_type}`)}
-              </dd>
+              {!grant && review.grantee_type === 'caregiver' ? (
+                <>
+                  <dd className="font-semibold break-all text-ink-900">
+                    {t('summary.caregiverEmail', { email: review.caregiver_email })}
+                  </dd>
+                  <dd className="mt-1 text-ink-700">{t('summary.caregiverEmailCheck')}</dd>
+                </>
+              ) : (
+                <dd className="font-semibold text-ink-900">
+                  {granteeName} · {t(`common:enum.Role.${review.grantee_type}`)}
+                </dd>
+              )}
             </div>
             <div>
               <dt className="font-medium text-ink-600">{t('summary.documents')}</dt>

@@ -21,13 +21,14 @@ export interface RequireAuthProps {
 }
 
 /**
- * Route guard. Unauthenticated → /login (with `state.from` = current path) · wrong role → that
- * role's home (patient /patient, doctor /doctor, caregiver /caregiver, admin /admin).
+ * Route guard. Unauthenticated → /login (with `state.from` = current path, except after an
+ * explicit logout) · wrong role → that role's home (patient /patient, doctor /doctor,
+ * caregiver /caregiver, admin /admin).
  * The server enforces the same rules; this only keeps the UI coherent.
  */
 export function RequireAuth({ roles, children }: RequireAuthProps) {
   const { t } = useTranslation();
-  const { status, user, sessionError, refreshUser, logout } = useAuth();
+  const { status, user, sessionError, refreshUser, logout, logoutReason } = useAuth();
   const location = useLocation();
 
   if (status === 'loading') return <LoadingState fullPage />;
@@ -57,9 +58,13 @@ export function RequireAuth({ roles, children }: RequireAuthProps) {
   }
 
   if (status === 'anonymous' || !user) {
-    const state: LoginRedirectState = {
-      from: `${location.pathname}${location.search}${location.hash}`,
-    };
+    // Return here after sign-in only for a deep link or an expired session. After an explicit
+    // logout the next person (often another account on a shared device) must not land on the
+    // previous user's page: it would open, and audit, a record they did not ask for.
+    const explicitLogout = logoutReason === 'manual' || logoutReason === 'deleted';
+    const state: LoginRedirectState | undefined = explicitLogout
+      ? undefined
+      : { from: `${location.pathname}${location.search}${location.hash}` };
     return <Navigate to="/login" replace state={state} />;
   }
 
