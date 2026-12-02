@@ -11,6 +11,7 @@ from app.modules.audit.interfaces import AuditServiceProtocol
 from app.modules.audit.service import AuditService
 from app.modules.organizations.interfaces import OrganizationServiceProtocol
 from app.modules.organizations.service import OrganizationService
+from app.modules.patient_core.service import PatientCoreService
 from app.security.interfaces import ConsentServiceProtocol, PolicyEngineProtocol
 from app.security.policy import PolicyEngine
 from app.security.service import AuthService, ConsentService
@@ -43,16 +44,52 @@ def get_policy_engine(
     db: Session = Depends(get_db),
     org_service: OrganizationServiceProtocol = Depends(get_org_service),
     audit_service: AuditServiceProtocol = Depends(get_audit_service),
+    event_bus: EventBusProtocol = Depends(get_event_bus_dep),
 ) -> PolicyEngineProtocol:
-    return PolicyEngine(db, org_service=org_service, audit_service=audit_service)
+    patient_core = PatientCoreService(
+        db,
+        audit_service=audit_service,
+        event_bus=event_bus,
+        org_service=org_service,
+    )
+
+    def resolve_patient_owner(patient_id: UUID) -> UUID | None:
+        if patient_core.patient_exists(patient_id):
+            return patient_core.get_patient_owner_user_id(patient_id)
+        return patient_id
+
+    return PolicyEngine(
+        db,
+        org_service=org_service,
+        audit_service=audit_service,
+        patient_owner_resolver=resolve_patient_owner,
+    )
 
 
 def get_consent_service(
     db: Session = Depends(get_db),
+    org_service: OrganizationServiceProtocol = Depends(get_org_service),
     audit_service: AuditServiceProtocol = Depends(get_audit_service),
     event_bus: EventBusProtocol = Depends(get_event_bus_dep),
 ) -> ConsentServiceProtocol:
-    return ConsentService(db, audit_service=audit_service, event_bus=event_bus)
+    patient_core = PatientCoreService(
+        db,
+        audit_service=audit_service,
+        event_bus=event_bus,
+        org_service=org_service,
+    )
+
+    def resolve_patient_owner(patient_id: UUID) -> UUID | None:
+        if patient_core.patient_exists(patient_id):
+            return patient_core.get_patient_owner_user_id(patient_id)
+        return patient_id
+
+    return ConsentService(
+        db,
+        audit_service=audit_service,
+        event_bus=event_bus,
+        patient_owner_resolver=resolve_patient_owner,
+    )
 
 
 def _default_purpose_for_role(role: ActorRole) -> AccessPurpose:

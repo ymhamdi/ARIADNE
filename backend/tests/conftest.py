@@ -10,12 +10,15 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.ai import models as _ai_models  # noqa: F401
 from app.core.db import Base, get_db
 from app.events.bus import get_event_bus
 from app.main import create_app
 from app.modules.audit import models as _audit_models  # noqa: F401
+from app.modules.coordination import models as _coordination_models  # noqa: F401
 from app.modules.organizations import models as _org_models  # noqa: F401
 from app.modules.organizations.models import Organization, OrganizationMembership
+from app.modules.patient_core import models as _patient_core_models  # noqa: F401
 from app.security import models as _security_models  # noqa: F401
 from app.security.models import User
 from app.security.passwords import hash_password

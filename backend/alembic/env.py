@@ -8,10 +8,12 @@ from sqlalchemy import engine_from_config, pool
 from app.core.config import get_settings
 from app.core.db import Base
 
-# Import module ORM metadata owned by Member 1 (Phase 2).
-# Future modules register their models here as they are implemented in Phase 3.
+# Import module ORM metadata so Alembic tracks all integrated schemas.
+from app.ai import models as ai_models  # noqa: F401
 from app.modules.audit import models as audit_models  # noqa: F401
+from app.modules.coordination import models as coordination_models  # noqa: F401
 from app.modules.organizations import models as org_models  # noqa: F401
+from app.modules.patient_core import models as patient_core_models  # noqa: F401
 from app.security import models as security_models  # noqa: F401
 
 config = context.config

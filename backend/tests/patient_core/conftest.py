@@ -7,7 +7,6 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.core.db import get_db
 from app.events.bus import get_event_bus
 from app.main import create_app
@@ -18,7 +17,6 @@ from app.modules.organizations.models import (
 )
 from app.modules.patient_core import models as _patient_core_models  # noqa: F401
 from app.modules.patient_core.events import register_patient_core_event_handlers
-from app.modules.patient_core.router import router as patient_core_router
 from app.security.models import PatientAccessGrant, User
 from app.security.passwords import hash_password
 from app.security.tokens import create_access_token
@@ -27,10 +25,8 @@ from app.shared.enums import ActorRole, DataCategory, GrantStatus, GrantType, Or
 
 @pytest.fixture()
 def pc_client(db_session: Session) -> Generator[TestClient, None, None]:
-    """TestClient with `patient_core_router` mounted and event handlers registered."""
-    settings = get_settings()
+    """TestClient with `patient_core_router` mounted via `create_app()`."""
     app = create_app()
-    app.include_router(patient_core_router, prefix=settings.api_v1_prefix)
 
     bus = get_event_bus()
     bus.clear()

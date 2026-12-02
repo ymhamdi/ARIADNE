@@ -29,7 +29,6 @@ from app.modules.audit.service import AuditService
 from app.modules.coordination import models as _coordination_models  # noqa: F401
 from app.modules.coordination.dependencies import get_patient_core
 from app.modules.coordination.mocks import MockPatientCoreService
-from app.modules.coordination.router import router as coordination_router
 from app.modules.coordination.service import EVENT_CARE_TASK_CREATED, CoordinationService
 from app.modules.organizations.schemas import (
     CareTeamAssignmentCreate,
@@ -135,8 +134,6 @@ def client(
     db_session: Session, patient_core: MockPatientCoreService
 ) -> Generator[TestClient, None, None]:
     app = create_app()
-    # Test-only mount; production registration is Member 1's one-line PR in api/v1/router.py.
-    app.include_router(coordination_router, prefix="/api/v1")
     get_event_bus().clear()
 
     def override_get_db() -> Generator[Session, None, None]:

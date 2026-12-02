@@ -20,7 +20,6 @@ from app.events.bus import InProcessEventBus, get_event_bus
 from app.main import create_app
 from app.modules.audit.service import AuditService
 from app.modules.coordination.adapters import PatientCoreAdapter
-from app.modules.coordination.router import router as coordination_router
 from app.modules.coordination.service import CoordinationService
 from app.modules.organizations.schemas import (
     CareTeamAssignmentCreate,
@@ -36,7 +35,6 @@ from app.modules.workspaces.dependencies import (
     get_condition_registry,
     get_medication,
 )
-from app.modules.workspaces.router import router as workspaces_router
 from app.modules.workspaces.tests.conftest import PASSWORD, Actor, Mocks
 from app.security.policy import PolicyEngine
 from app.shared.enums import ActorRole, DataCategory, OrganizationType
@@ -46,8 +44,6 @@ from app.shared.time import utc_now
 @pytest.fixture()
 def live_client(db_session: Session, mocks: Mocks) -> Generator[TestClient, None, None]:
     app = create_app()
-    app.include_router(coordination_router, prefix="/api/v1")
-    app.include_router(workspaces_router, prefix="/api/v1")
     bus = get_event_bus()
     bus.clear()
     # Member 2's subscribers, writing through a session on the same in-memory test database.

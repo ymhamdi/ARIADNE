@@ -11,8 +11,12 @@ from fastapi.responses import JSONResponse
 from app.api.v1.router import api_v1_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
+from app.events.bus import get_event_bus
+from app.modules.coordination.events import register_coordination_event_handlers
+from app.modules.patient_core.events import register_patient_core_event_handlers
 from app.shared.errors import ErrorCode, ErrorDetail, ErrorResponse, WaselCareError
 from app.shared.ids import new_uuid
+from app.workers.runner import register_ai_event_handlers
 
 logger = get_logger(__name__)
 
@@ -21,6 +25,10 @@ logger = get_logger(__name__)
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     configure_logging(settings.log_level)
+    bus = get_event_bus()
+    register_patient_core_event_handlers(bus)
+    register_coordination_event_handlers(bus)
+    register_ai_event_handlers(bus)
     logger.info("Starting %s in env=%s", settings.app_name, settings.app_env)
     yield
 

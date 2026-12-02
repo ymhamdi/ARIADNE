@@ -50,7 +50,6 @@ from app.modules.workspaces.ports import (
     PatientProfileRef,
     TimelineItemRef,
 )
-from app.modules.workspaces.router import router as workspaces_router
 from app.security.policy import PolicyEngine
 from app.shared.enums import (
     AccessPurpose,
@@ -166,8 +165,6 @@ def mocks() -> Mocks:
 @pytest.fixture()
 def client(db_session: Session, mocks: Mocks) -> Generator[TestClient, None, None]:
     app = create_app()
-    # Test-only mount; production registration is Member 1's one-line PR in api/v1/router.py.
-    app.include_router(workspaces_router, prefix="/api/v1")
     get_event_bus().clear()
 
     def override_get_db() -> Generator[Session, None, None]:
