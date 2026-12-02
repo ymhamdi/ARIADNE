@@ -49,3 +49,4 @@ postgres_data/
 .DS_Store
 Thumbs.db
 *.log
+implementation_plan.md
