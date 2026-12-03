@@ -51,7 +51,7 @@ Ensure critical post-visit, post-discharge, referral, and testing steps do not f
 
 ## 9. Events Produced or Consumed
 - **Produces**: `CareTaskCreated` (projected onto `patient_core.timeline_events` + triggers reminder).
-- **Consumes**: `FactConfirmed` (optional: allows clinician/patient UI to create follow-up tasks from confirmed discharge recommendations), `DocumentProcessingFailed` (surfaces non-blocking manual check notification).
+- **Consumes**: `FactConfirmed` (a confirmed follow-up instruction becomes one care task, never with a guessed due date), `DocumentProcessingFailed` (surfaces non-blocking manual check notification).
 
 ## 10. Expected Workflows and Sequence Diagrams
 ```mermaid
@@ -90,6 +90,7 @@ First built on `feat/m4-youssef-care-coordination`; all Member 4 branches were m
 | `CoordinationServiceProtocol` | Implemented, tested | `list_patient_care_tasks`, `list_open_tasks` (Member 6 feed, branch `feat/m4-youssef-ai-open-tasks`), idempotent `create_care_task_from_followup`, `detect_overdue_tasks`, `list_upcoming_appointments`, `record_test_result`. |
 | Overdue → `status_unknown` | Implemented, tested | System-only status, audited (`care_task.flag_status_unknown`), never "missed"/"non-compliant"; re-opening needs a new future `due_at`. |
 | `CareTaskCreated` event | Implemented, tested | Payload = contract identifiers only (no title/description). |
+| Confirmed document follow-ups | Implemented, tested | `FactConfirmed` with category `care_tasks` creates one task per fact (`source_module = document_fact`), authored by the person who confirmed it, with no due date. `CareTaskCreated` is not published for it: the timeline shows that event as clinician-verified and already lists the confirmed fact. 6 tests in `test_document_follow_ups.py`. |
 | Reminder queue (`Notification`) | Implemented, tested (queue only) | Queued 24 h before `due_at`, cancelled on completion, moved on reschedule. When a task becomes `status_unknown` (branch `feat/m4-youssef-coordination-notifications`): the stale reminder is cancelled, the authoring clinician gets `care_task_status_unknown`, the patient (if they have a login) gets `care_task_confirm_outcome` — once per flag. `sweep_overdue_tasks()` flags all patients; `python -m app.modules.coordination.jobs --once` (or `--interval 3600`) runs it from a scheduler (branch `feat/m4-youssef-overdue-sweep-job`, 3 tests in `test_jobs.py`). `DocumentProcessingFailed` → `document_needs_manual_review` for the uploader (idempotent). Templates and their safe wording live in `coordination/notifications.py`. **No delivery worker** yet. 5 tests in `test_notifications.py`. |
 | Test orders (`TestOrderReference`) | Service-level only | Creating an order also creates a `lab_test` task; `record_test_result` closes it. No REST endpoint (contract proposal below). |
 | Patient Core dependency | Real | `coordination/adapters.py::PatientCoreAdapter` over Member 2's `PatientCoreService` (see the integration section below). `coordination/mocks.py` remains for unit tests only. |
