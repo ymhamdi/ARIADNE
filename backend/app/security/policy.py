@@ -230,9 +230,9 @@ class PolicyEngine:
             )
 
         if role == ActorRole.CLINIC_STAFF:
-            care_team = self._org_service.get_active_care_team_membership(
+            # Staff are never on a care team themselves: their relationship is the clinic's own.
+            treated_here = self._org_service.has_active_care_team_in_organization(
                 patient_id,
-                actor.user_id,
                 actor.organization_id,
             )
             org_grants, had_expired = self._matching_grants(
@@ -241,7 +241,7 @@ class PolicyEngine:
                 org_id=actor.organization_id,
                 grant_types={GrantType.ORGANIZATION_SHARE},
             )
-            if care_team is None and not org_grants:
+            if not treated_here and not org_grants:
                 code = (
                     ErrorCode.CONSENT_REVOKED_OR_EXPIRED
                     if had_expired
