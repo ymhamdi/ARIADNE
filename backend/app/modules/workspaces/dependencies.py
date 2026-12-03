@@ -1,9 +1,8 @@
 """FastAPI dependency providers for the Workspaces BFF.
 
-Patient directory (profile, allergies, timeline) is the REAL Member 2 `patient_core` service via
-`PatientCoreDirectoryAdapter`. Medication (Member 2), condition registry and the care-team
-directory (Member 1) are still MOCK_ADAPTERs (see `workspaces/mocks.py`). The PolicyEngine is
-the coordination one, whose patient-owner lookup goes through Patient Core.
+Every port is a real service: Patient Core and medication (Member 2), condition registry and the
+care-team directory (Member 1), coordination (Member 4). `workspaces/mocks.py` is for unit tests.
+The PolicyEngine is the coordination one, whose patient-owner lookup goes through Patient Core.
 """
 
 from fastapi import Depends

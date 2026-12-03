@@ -70,4 +70,4 @@ See [prescription-and-dispensing.md](../../workflows/prescription-and-dispensing
 | Component | Status | Notes |
 |---|---|---|
 | Schemas & Architecture | Defined (Phase 1) | Contract defined in `docs/contracts/` |
-| Medication & Rx Models/APIs | Pending Merge on `dev` | `backend/app/modules/medication/` currently contains module skeleton (`__init__.py`) on `dev`; implementation resides on feature branch `feat/m2-medication-backend` awaiting integration |
+| Medication & Rx Models/APIs | Implemented, tested | `app/modules/medication/`, migration `0005`. Issue, verification and partial dispensing checked end to end on 2026-12-03. |

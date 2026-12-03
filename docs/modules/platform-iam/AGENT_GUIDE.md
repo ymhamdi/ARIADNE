@@ -75,5 +75,5 @@ See [authorization-rbac.md](../../security/authorization-rbac.md) and [consent-a
 | Shared Contracts & ADRs | Implemented | Canonical enums, schemas, errors, and EventBus in `app/shared/` & `app/events/` |
 | Auth, IAM, RBAC, Orgs & Audit | Implemented | 5-gate `PolicyEngine`, immutable `AuditEvent`, `CareTeamMembership` + clinician share roster lookup verified in SQLite pytest |
 | Condition Registry & Slot Wrapper | Implemented | `condition_registry` schema & `0003_condition_registry.py` (Postgres upgrade pending), API + `ConditionCaseActivated`, `ConditionRegistryAdapter`, & `frontend/src/features/conditions/` slots |
-| Docker Compose, CI & Alembic | Implemented (Unverified locally) | Files created; `docker compose up` and `alembic upgrade head` require Docker/PostgreSQL on host |
+| Docker Compose, CI & Alembic | Implemented, checked | `docker compose up --build`, `alembic upgrade head` (0001 to 0006) and the demo seed ran from an empty database on 2026-12-03. CI steps pass locally. `docker compose up` does not run the migrations by itself. |
 | Frontend Shell, Auth & UI Kit | Implemented | `tsc`, `eslint`, `vitest` (`2/2`), and `next build` passing |

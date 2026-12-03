@@ -76,5 +76,6 @@ See [multi-condition-patient.md](../../workflows/multi-condition-patient.md).
 ## 15. Current Implementation Status
 | Component | Status | Notes |
 |---|---|---|
-| Diabetes Models, Trends & API | Not Started | Planned Phase 3 |
-| `<DiabetesCasePanel />` UI Widget | Not Started | Planned Phase 3 |
+| Diabetes Models, Trends & API | Implemented, tested | `app/modules/diabetes/`, migration `0005`. Checked end to end on 2026-12-03 (PostgreSQL, API and browser, synthetic data). |
+| `<DiabetesCasePanel />` UI Widget | Implemented, tested | Shown on the patient dashboard and in the doctor brief. |
+| Follow-ups as care tasks | Not done | `CoordinationService.create_care_task_from_followup` is available. |

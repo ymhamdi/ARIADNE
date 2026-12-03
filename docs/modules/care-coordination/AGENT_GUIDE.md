@@ -137,13 +137,13 @@ This branch merges Member 2's `PatientCoreBackend` and replaces the Patient Core
 
 ### Member 6 (AI) integration — branch `feat/m4-youssef-ai-open-tasks` (2026-12-03)
 
-Member 6's consultation prep and coordination flags call `CoordinationServiceProtocol.list_open_tasks(patient_id, *, allowed_categories, actor)`. On `dev` that call still goes to their `MockCoordinationService`, because `get_ai_orchestrator` passes no `coordination_service`.
+Member 6's consultation prep and coordination flags call `CoordinationServiceProtocol.list_open_tasks(patient_id, *, allowed_categories, actor)`.
 
 | What | Status | Evidence |
 |---|---|---|
 | `list_open_tasks` + `CareTaskSummaryDTO` | Implemented, tested | Same field names as Member 6's mirror DTO. Open = `pending`, `in_progress`, `status_unknown`; overdue tasks are flagged first. Empty without `care_tasks` in `allowed_categories`, always empty for a pharmacist. Audited as `care_task.list_open`. |
 | Member 6 flags on real tasks | Tested | `test_ai_open_tasks.py` runs `detect_coordination_flags_for_patient` on a real overdue task and gets one `status_unknown` flag needing human review. |
 
-**For Member 6 / Member 1 (wiring, files they own):**
-1. In `app/ai/adapters/interfaces.py`, replace the mirror `CoordinationServiceProtocol` / `CareTaskSummaryDTO` with `from app.modules.coordination.interfaces import CoordinationServiceProtocol` and `from app.modules.coordination.schemas import CareTaskSummaryDTO` (or keep the mirror and convert with `CareTaskSummaryDTO.model_validate(task.model_dump())`, as `_MemberSixPort` does in the test).
-2. In `app/ai/router.py::get_ai_orchestrator`, add `coordination_service: CoordinationService = Depends(get_coordination_service)` and pass it to `AIOrchestratorService(...)`.
+**Wiring: done.** `app/ai/adapters/live_services.py` gives `get_ai_orchestrator` the real services, including `CoordinationService.list_open_tasks`. `tests/integration/test_ai_reads_real_records.py` checks that drafts contain the patient's own records and nothing else.
+
+**Open with Members 5 and 7:** follow-ups planned in the cancer and diabetes modules do not create care tasks yet. `create_care_task_from_followup` is ready for them.
