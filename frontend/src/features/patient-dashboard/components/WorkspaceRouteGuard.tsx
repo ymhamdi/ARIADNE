@@ -35,7 +35,7 @@ export function guardDecision(
 }
 
 /**
- * Client-side route guard for the `(patient)` and `(caregiver)` route groups.
+ * Client-side route guard for every workspace route group.
  *
  * UX only: it keeps users out of screens their active context cannot use. The server enforces
  * every permission independently (AGENTS.md rule 6).
