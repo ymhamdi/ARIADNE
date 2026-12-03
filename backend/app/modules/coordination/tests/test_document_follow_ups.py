@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.events.bus import InProcessEventBus
 from app.events.schemas import DomainEvent
-from app.modules.audit.models import AuditEvent
+from app.modules.audit.service import AuditService
 from app.modules.coordination.events import (
     EVENT_FACT_CONFIRMED,
     register_coordination_event_handlers,
@@ -66,10 +66,10 @@ def test_confirmed_follow_up_becomes_one_open_task_without_a_guessed_date(
     assert (task.source_module, str(task.source_id)) == ("document_fact", event.payload["fact_id"])
     assert (task.created_by_user_id, task.created_by_role) == (world.patient.user_id, "patient")
 
-    audit = db_session.execute(
-        select(AuditEvent).where(AuditEvent.action == "care_task.create_from_document")
-    ).scalars().all()
-    assert [a.resource_id for a in audit] == [str(task.id)]
+    history, _ = AuditService(db_session).list_patient_history(world.pid)
+    assert [
+        e.resource_id for e in history if e.action == "care_task.create_from_document"
+    ] == [str(task.id)]
 
 
 def test_long_instruction_keeps_its_full_text(
