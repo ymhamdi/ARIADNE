@@ -18,12 +18,26 @@ export interface ReviewFlagFormProps {
   prescriptionId: string;
 }
 
-/** Sends a question to the prescriber. It never blocks dispensing and never changes the prescription. */
+/**
+ * Sends a question to the prescriber. It never blocks dispensing and never changes the prescription.
+ * Without a backend endpoint (`createReviewFlag` is null) it says so instead of offering a dead form.
+ */
 export function ReviewFlagForm({ api, prescriptionId }: ReviewFlagFormProps) {
   const [flagType, setFlagType] = useState<ReviewFlagType>("dose_clarification_needed");
   const [explanation, setExplanation] = useState("");
   const [result, setResult] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
   const [sending, setSending] = useState(false);
+
+  const { createReviewFlag } = api;
+  if (!createReviewFlag) {
+    return (
+      <p className="text-sm text-slate-600">
+        Sending a question from here is not available yet. Contact the prescriber directly if a line needs
+        clarification.
+      </p>
+    );
+  }
+  const send = createReviewFlag;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -34,7 +48,7 @@ export function ReviewFlagForm({ api, prescriptionId }: ReviewFlagFormProps) {
     }
     setSending(true);
     try {
-      await api.createReviewFlag(prescriptionId, { flag_type: flagType, explanation: explanation.trim() });
+      await send(prescriptionId, { flag_type: flagType, explanation: explanation.trim() });
       setExplanation("");
       setResult({ tone: "success", text: "Sent to the prescriber for review." });
     } catch (err) {

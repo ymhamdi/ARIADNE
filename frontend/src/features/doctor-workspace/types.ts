@@ -3,8 +3,8 @@
  *
  * - BFF read models mirror `backend/app/modules/workspaces/schemas.py` (Member 4).
  * - Encounter and note shapes match Member 2's `patient_core` schemas (branch
- *   `PatientCoreBackend`, 2026-12-02). Prescription shapes follow data-dictionary §4 until
- *   Member 2 ships the `medication` module.
+ *   `PatientCoreBackend`, 2026-12-02); prescription shapes match their `medication` schemas
+ *   (branch `feat/m2-medication-backend`, b39f9d4).
  */
 import type { DataCategory, VerificationStatus } from "@/lib/types/contracts";
 import type { AppointmentDTO, CareTaskDTO } from "@/features/care-coordination";
@@ -182,21 +182,46 @@ export interface PrescriptionLineCreate {
 export interface PrescriptionCreate {
   encounter_id?: string | null;
   valid_until: string;
+  /** Printed for the pharmacist. The live adapter fills both from the signed-in session. */
+  prescriber_name?: string | null;
+  organization_name?: string | null;
   lines: PrescriptionLineCreate[];
 }
 
-export interface PrescriptionLineDTO extends PrescriptionLineCreate {
+export interface PrescriptionLineDTO {
   id: string;
+  prescription_id: string;
+  drug_name: string;
+  drug_code: string | null;
+  dose_text: string;
+  route: string | null;
+  frequency: string | null;
+  prescribed_quantity: number;
   dispensed_quantity_total: number;
+  remaining_quantity: number;
+  duration_text: string | null;
+  instructions: string | null;
 }
 
-export interface PrescriptionIssuedDTO {
+export interface PrescriptionDTO {
   id: string;
   patient_id: string;
-  status: "signed";
+  prescriber_user_id: string;
+  prescriber_name: string | null;
+  organization_id: string | null;
+  organization_name: string | null;
+  encounter_id: string | null;
   issued_at: string;
-  valid_until: string;
+  valid_until: string | null;
+  status: "draft" | "signed" | "partially_dispensed" | "dispensed" | "cancelled" | "expired";
+  signature_ref: string | null;
   lines: PrescriptionLineDTO[];
-  /** Plain code returned ONCE at issuance (only its hash is stored). */
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PrescriptionCreatedDTO {
+  prescription: PrescriptionDTO;
+  /** Plain code returned ONCE at issuance (only its hash is stored). Case-sensitive. */
   verification_code: string;
 }

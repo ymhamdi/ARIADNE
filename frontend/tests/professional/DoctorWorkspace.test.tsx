@@ -9,6 +9,7 @@ import {
   PatientRoster,
   PrescriptionBuilder,
   SYNTHETIC_DOCTOR_IDS,
+  createLiveDoctorWorkspaceApi,
   createMockDoctorWorkspaceApi,
 } from "@/features/doctor-workspace";
 import { buildSyntheticBriefs } from "@/features/doctor-workspace/mocks";
@@ -47,7 +48,10 @@ describe("<PrescriptionBuilder />", () => {
   it("issues a multi-line prescription and shows the verification code once", async () => {
     const api = doctorApi();
     const spy = vi.spyOn(api, "issuePrescription");
-    render(<PrescriptionBuilder patientId={patientA} api={api} allergies={[]} now={() => NOW} />);
+    const onIssued = vi.fn();
+    render(
+      <PrescriptionBuilder patientId={patientA} api={api} allergies={[]} now={() => NOW} onIssued={onIssued} />,
+    );
 
     fillLine(1, { Medicine: "Metformin", Dose: "850 mg", Frequency: "twice daily", Quantity: "60" });
     fireEvent.click(screen.getByRole("button", { name: "Add a medicine" }));
@@ -57,6 +61,10 @@ describe("<PrescriptionBuilder />", () => {
 
     expect(await screen.findByLabelText("Verification code")).toHaveTextContent("WC-TEST-0001");
     expect(screen.getByText(/shown only once/)).toBeInTheDocument();
+    const issued = onIssued.mock.calls[0][0];
+    expect(screen.getByLabelText("Prescription number")).toHaveTextContent(issued.id);
+    expect(JSON.stringify(issued)).not.toContain("WC-TEST-0001");
+    expect(screen.getByText("Metformin 850 mg · twice daily · qty 60")).toBeInTheDocument();
     const [patientId, body] = spy.mock.calls[0];
     expect(patientId).toBe(patientA);
     expect(body.lines).toEqual([
@@ -72,6 +80,53 @@ describe("<PrescriptionBuilder />", () => {
       expect.objectContaining({ drug_name: "Amlodipine", prescribed_quantity: 30 }),
     ]);
     expect(body.valid_until).toMatch(/^2027-01-0[12]T\d{2}:59:59\.000Z$/);
+  });
+
+  it("lets the clinician copy the number and the code separately", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    render(<PrescriptionBuilder patientId={patientA} api={doctorApi()} allergies={[]} now={() => NOW} />);
+    fillLine(1, { Medicine: "Metformin", Dose: "850 mg", Frequency: "twice daily", Quantity: "60" });
+    fireEvent.click(screen.getByLabelText("I am the prescribing clinician and I sign this prescription."));
+    fireEvent.click(screen.getByRole("button", { name: "Sign and issue prescription" }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Copy code" }));
+    expect(await screen.findByRole("button", { name: "Code copied" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Copy number" }));
+    expect(await screen.findByRole("button", { name: "Number copied" })).toBeInTheDocument();
+    expect(writeText.mock.calls).toEqual([
+      ["WC-TEST-0001"],
+      [screen.getByLabelText("Prescription number").textContent],
+    ]);
+    vi.unstubAllGlobals();
+  });
+
+  it("sends the signed-in prescriber's names, within Member 2's limits", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => new Response("{}", { status: 201 }));
+    const api = createLiveDoctorWorkspaceApi(
+      { accessToken: "tok", activeRole: "clinician", organizationId: "org" },
+      { prescriberName: "Dr Amel Synthetic", organizationName: "S".repeat(200) },
+    );
+    const line = {
+      drug_name: "Metformin",
+      dose_text: "850 mg",
+      route: "oral" as const,
+      frequency: "twice daily",
+      prescribed_quantity: 60,
+    };
+    await api.issuePrescription(patientA, { valid_until: NOW.toISOString(), lines: [line] });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(new RegExp(`/patients/${patientA}/prescriptions$`));
+    expect(JSON.parse(String(init?.body))).toEqual({
+      valid_until: NOW.toISOString(),
+      prescriber_name: "Dr Amel Synthetic",
+      organization_name: "S".repeat(160),
+      lines: [line],
+    });
+    fetchMock.mockRestore();
   });
 
   it("reminds about a recorded allergy without blocking the clinician", async () => {

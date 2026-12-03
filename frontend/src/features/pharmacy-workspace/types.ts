@@ -1,8 +1,9 @@
 /**
  * Pharmacy workspace types.
  *
- * - `PharmacyPrescriptionDTO` follows docs/security/authorization-rbac.md §3 (the ONLY prescription
- *   view a pharmacist ever receives) and the data dictionary (§4). Member 2 owns the endpoints.
+ * - Verification and dispensing shapes match Member 2's `medication` schemas field for field
+ *   (branch `feat/m2-medication-backend`, b39f9d4). `PharmacyPrescriptionDTO` is the ONLY
+ *   prescription view a pharmacist ever receives (docs/security/authorization-rbac.md §3).
  * - `PharmacyDispenseHistoryDTO` mirrors the Member 4 BFF (`workspaces/schemas.py`).
  * There is intentionally no patient id, diagnosis, timeline or document type anywhere here.
  */
@@ -16,51 +17,62 @@ export type PrescriptionStatus =
   | "expired";
 
 export interface PharmacyPrescriptionLine {
-  line_id: string;
+  id: string;
   drug_name: string;
+  drug_code: string | null;
   dose_text: string;
-  route: string;
-  frequency: string;
+  route: string | null;
+  frequency: string | null;
   prescribed_quantity: number;
+  dispensed_quantity_total: number;
   remaining_quantity: number;
+  duration_text: string | null;
+  instructions: string | null;
 }
 
 export interface PharmacyPrescriptionDTO {
   prescription_id: string;
-  issued_at: string;
-  valid_until: string;
   status: PrescriptionStatus;
-  /** Initials + verification confirmation only, e.g. "S. S." */
-  patient_reference: string;
-  prescriber_name: string;
-  prescriber_org_name: string;
+  issued_at: string;
+  /** `null` when the prescriber set no end date. */
+  valid_until: string | null;
+  prescriber_name: string | null;
+  organization_name: string | null;
+  /** Initials only, e.g. "S. S." */
+  patient_initials: string | null;
+  /** Substance-level warnings only, never a diagnosis. */
+  severe_drug_allergy_warnings: string[];
   lines: PharmacyPrescriptionLine[];
-  /** Substance-level warning only, never a diagnosis. */
-  allergy_alert: string[] | null;
 }
 
 export interface VerifyPrescriptionRequest {
   prescription_id: string;
+  /** Case-sensitive: the server compares a hash of exactly these characters. */
   verification_code: string;
 }
 
 export interface DispenseEventCreate {
-  line_id: string;
+  /** The server checks the code again on every dispense. */
+  verification_code: string;
+  prescription_line_id: string;
   dispensed_quantity: number;
-  notes?: string | null;
-  /** Lets the server drop an accidental double submit (409 DUPLICATE_RESOURCE). */
+  /** Lets the server refuse an accidental double submit (409 DUPLICATE_RESOURCE). */
   idempotency_key: string;
+  notes?: string | null;
 }
 
+/** Carries no remaining quantity and no prescription status: see `dispense.ts`. */
 export interface DispenseEventDTO {
   id: string;
-  prescription_id: string;
-  line_id: string;
+  prescription_line_id: string;
+  pharmacy_org_id: string;
+  pharmacist_user_id: string;
   dispensed_quantity: number;
+  /** `full` when this event completed the line. */
   dispense_type: "partial" | "full";
-  remaining_quantity: number;
-  prescription_status: PrescriptionStatus;
   dispensed_at: string;
+  idempotency_key: string | null;
+  notes: string | null;
 }
 
 export type ReviewFlagType =

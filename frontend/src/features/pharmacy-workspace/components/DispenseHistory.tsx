@@ -36,6 +36,19 @@ export function DispenseHistory({ api, refreshKey = 0 }: DispenseHistoryProps) {
     };
   }, [api, refreshKey]);
 
+  // Real dispenses, but a log the BFF still serves from its MOCK_ADAPTER: an empty or synthetic list
+  // would contradict what the pharmacist just did.
+  if (history?.is_mock && !api.isMock) {
+    return (
+      <Card title="This pharmacy's dispense log">
+        <p className="text-sm text-slate-600">
+          The log is not connected yet. Your dispenses are recorded on each prescription, but they are not
+          listed here.
+        </p>
+      </Card>
+    );
+  }
+
   return (
     <Card
       title="This pharmacy's dispense log"

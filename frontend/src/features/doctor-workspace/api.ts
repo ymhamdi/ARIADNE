@@ -14,7 +14,7 @@ import type {
   EncounterCreate,
   EncounterDTO,
   PrescriptionCreate,
-  PrescriptionIssuedDTO,
+  PrescriptionCreatedDTO,
   ProvisionalPatientCreate,
   ProvisionalPatientCreatedDTO,
 } from "@/features/doctor-workspace/types";
@@ -25,11 +25,24 @@ export interface DoctorWorkspaceApi {
   getBrief(patientId: string): Promise<DoctorPatientBriefDTO>;
   createEncounter(patientId: string, body: EncounterCreate): Promise<EncounterDTO>;
   createNote(encounterId: string, body: ClinicalNoteCreate): Promise<ClinicalNoteDTO>;
-  issuePrescription(patientId: string, body: PrescriptionCreate): Promise<PrescriptionIssuedDTO>;
+  issuePrescription(patientId: string, body: PrescriptionCreate): Promise<PrescriptionCreatedDTO>;
   registerPatient?(body: ProvisionalPatientCreate): Promise<ProvisionalPatientCreatedDTO>;
 }
 
-export function createLiveDoctorWorkspaceApi(ctx: ApiClientContext): DoctorWorkspaceApi {
+/** Who the pharmacist sees on the prescription; Member 2's API takes both names from the request. */
+export interface PrescriberIdentity {
+  prescriberName: string | null;
+  organizationName: string | null;
+}
+
+/** Limits of Member 2's `PrescriptionCreate`. Organization names may be longer (200) than it accepts. */
+const PRESCRIBER_NAME_MAX = 120;
+const ORGANIZATION_NAME_MAX = 160;
+
+export function createLiveDoctorWorkspaceApi(
+  ctx: ApiClientContext,
+  prescriber: PrescriberIdentity = { prescriberName: null, organizationName: null },
+): DoctorWorkspaceApi {
   const post = <T,>(path: string, body: unknown) =>
     apiRequest<T>(path, { method: "POST", body: JSON.stringify(body) }, ctx);
   const id = encodeURIComponent;
@@ -41,7 +54,12 @@ export function createLiveDoctorWorkspaceApi(ctx: ApiClientContext): DoctorWorks
       apiRequest<DoctorPatientBriefDTO>(`/workspaces/doctor/patients/${id(patientId)}/brief`, {}, ctx),
     createEncounter: (patientId, body) => post(`/patients/${id(patientId)}/encounters`, body),
     createNote: (encounterId, body) => post(`/encounters/${id(encounterId)}/notes`, body),
-    issuePrescription: (patientId, body) => post(`/patients/${id(patientId)}/prescriptions`, body),
+    issuePrescription: (patientId, body) =>
+      post(`/patients/${id(patientId)}/prescriptions`, {
+        ...body,
+        prescriber_name: prescriber.prescriberName?.slice(0, PRESCRIBER_NAME_MAX) ?? null,
+        organization_name: prescriber.organizationName?.slice(0, ORGANIZATION_NAME_MAX) ?? null,
+      }),
     registerPatient: (body) => post<ProvisionalPatientCreatedDTO>("/patients", body),
   };
 }

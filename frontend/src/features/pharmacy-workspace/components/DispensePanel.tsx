@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Alert, Badge, Button } from "@/components/ui";
 import { WaselCareApiError } from "@/lib/api-client/client";
 import { newIdempotencyKey, type PharmacyApi } from "@/features/pharmacy-workspace/api";
+import { applyDispense } from "@/features/pharmacy-workspace/dispense";
 import type {
   DispenseEventDTO,
   PharmacyPrescriptionDTO,
@@ -13,7 +14,11 @@ import type {
 export interface DispensePanelProps {
   api: PharmacyApi;
   prescription: PharmacyPrescriptionDTO;
-  onDispensed: (event: DispenseEventDTO, updated: PharmacyPrescriptionDTO) => void;
+  /** The code this prescription was verified with; the server checks it on every dispense. */
+  verificationCode: string;
+  onDispensed: (event: DispenseEventDTO) => void;
+  /** The server knows better than the screen: reload, and resolve `false` if that failed. */
+  onOutdated: () => Promise<boolean>;
   now?: () => Date;
 }
 
@@ -25,16 +30,20 @@ function lineState(line: PharmacyPrescriptionLine): { label: string; tone: "succ
   return { label: "Not dispensed yet", tone: "neutral" };
 }
 
-export function DispensePanel({ api, prescription, onDispensed, now = () => new Date() }: DispensePanelProps) {
-  const expired = new Date(prescription.valid_until).getTime() < now().getTime();
+export function DispensePanel({
+  prescription,
+  now = () => new Date(),
+  ...lineProps
+}: DispensePanelProps) {
+  const validUntil = prescription.valid_until ? new Date(prescription.valid_until) : null;
+  const expired = validUntil !== null && validUntil.getTime() <= now().getTime();
   const closed = CLOSED.has(prescription.status) || expired;
 
   return (
     <div className="space-y-3">
       {expired && prescription.status !== "dispensed" && (
         <Alert tone="danger" title="Prescription expired">
-          It was valid until {new Date(prescription.valid_until).toLocaleDateString("en-GB")}. Nothing can
-          be dispensed.
+          It was valid until {validUntil.toLocaleDateString("en-GB")}. Nothing can be dispensed.
         </Alert>
       )}
       {!expired && CLOSED.has(prescription.status) && prescription.status !== "dispensed" && (
@@ -42,36 +51,41 @@ export function DispensePanel({ api, prescription, onDispensed, now = () => new 
       )}
       <ul aria-label="Prescription lines" className="space-y-3">
         {prescription.lines.map((line) => (
-          <DispenseLine
-            key={line.line_id}
-            api={api}
-            prescription={prescription}
-            line={line}
-            disabled={closed}
-            onDispensed={onDispensed}
-          />
+          <DispenseLine key={line.id} prescription={prescription} line={line} disabled={closed} {...lineProps} />
         ))}
       </ul>
     </div>
   );
 }
 
-interface DispenseLineProps {
-  api: PharmacyApi;
-  prescription: PharmacyPrescriptionDTO;
+interface DispenseLineProps extends Omit<DispensePanelProps, "now"> {
   line: PharmacyPrescriptionLine;
   disabled: boolean;
-  onDispensed: DispensePanelProps["onDispensed"];
 }
 
-function DispenseLine({ api, prescription, line, disabled, onDispensed }: DispenseLineProps) {
-  const [quantity, setQuantity] = useState("");
-  const [message, setMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const state = lineState(line);
-  const inputId = `qty-${line.line_id}`;
+interface Attempt {
+  quantity: number;
+  key: string;
+}
 
-  async function dispense(amount: number) {
+function DispenseLine({
+  api,
+  prescription,
+  verificationCode,
+  line,
+  disabled,
+  onDispensed,
+  onOutdated,
+}: DispenseLineProps) {
+  const [quantity, setQuantity] = useState("");
+  const [message, setMessage] = useState<{ tone: "success" | "warning" | "danger"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  /** A dispense whose answer was lost. Only the same quantity with the same key may be sent again. */
+  const [unanswered, setUnanswered] = useState<Attempt | null>(null);
+  const state = lineState(line);
+  const inputId = `qty-${line.id}`;
+
+  function dispense(amount: number) {
     setMessage(null);
     if (!Number.isInteger(amount) || amount < 1) {
       setMessage({ tone: "danger", text: "Enter a whole number of at least 1." });
@@ -81,37 +95,69 @@ function DispenseLine({ api, prescription, line, disabled, onDispensed }: Dispen
       setMessage({ tone: "danger", text: `Only ${line.remaining_quantity} remain on this line.` });
       return;
     }
+    void send({ quantity: amount, key: newIdempotencyKey() });
+  }
+
+  async function send(attempt: Attempt) {
+    setMessage(null);
     setBusy(true);
     try {
       const event = await api.recordDispense(prescription.prescription_id, {
-        line_id: line.line_id,
-        dispensed_quantity: amount,
-        idempotency_key: newIdempotencyKey(),
+        verification_code: verificationCode,
+        prescription_line_id: line.id,
+        dispensed_quantity: attempt.quantity,
+        idempotency_key: attempt.key,
       });
-      const updated: PharmacyPrescriptionDTO = {
-        ...prescription,
-        status: event.prescription_status,
-        lines: prescription.lines.map((l) =>
-          l.line_id === line.line_id ? { ...l, remaining_quantity: event.remaining_quantity } : l,
-        ),
-      };
+      const left = applyDispense(prescription, event).lines.find((l) => l.id === line.id)?.remaining_quantity;
+      setUnanswered(null);
       setQuantity("");
       setMessage({
         tone: "success",
-        text:
-          event.remaining_quantity === 0
-            ? `Dispensed ${amount}. Line fully dispensed.`
-            : `Dispensed ${amount}. ${event.remaining_quantity} remaining.`,
+        text: left
+          ? `Dispensed ${attempt.quantity}. ${left} remaining.`
+          : `Dispensed ${attempt.quantity}. Line fully dispensed.`,
       });
-      onDispensed(event, updated);
+      onDispensed(event);
     } catch (err) {
-      setMessage({
-        tone: "danger",
-        text: err instanceof WaselCareApiError ? err.message : "The dispense could not be recorded.",
-      });
+      await explain(err, attempt);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function explain(err: unknown, attempt: Attempt) {
+    if (!(err instanceof WaselCareApiError) || err.status >= 500) {
+      setUnanswered(attempt);
+      setMessage({
+        tone: "warning",
+        text: `The server did not confirm this dispense of ${attempt.quantity}. It may or may not be recorded. Check again: it will not be counted twice.`,
+      });
+      return;
+    }
+    setUnanswered(null);
+    if (err.code === "DUPLICATE_RESOURCE") {
+      const reloaded = await onOutdated();
+      setQuantity("");
+      setMessage({
+        tone: "success",
+        text: reloaded
+          ? `This dispense of ${attempt.quantity} was already recorded. The quantities are up to date.`
+          : `This dispense of ${attempt.quantity} was already recorded. Verify the prescription again to see what remains.`,
+      });
+      return;
+    }
+    if (err.status === 400 && err.code === "VALIDATION_ERROR") {
+      // Over the remaining quantity although the screen allowed it: someone else dispensed meanwhile.
+      const reloaded = await onOutdated();
+      setMessage({
+        tone: "danger",
+        text: reloaded
+          ? "Nothing was recorded: part of this line was dispensed elsewhere. The quantities are now up to date."
+          : `Nothing was recorded. ${err.message}`,
+      });
+      return;
+    }
+    setMessage({ tone: "danger", text: err.message });
   }
 
   return (
@@ -122,8 +168,9 @@ function DispenseLine({ api, prescription, line, disabled, onDispensed }: Dispen
             {line.drug_name} · {line.dose_text}
           </p>
           <p className="text-xs text-slate-500">
-            {line.route} · {line.frequency}
+            {[line.route, line.frequency, line.duration_text].filter(Boolean).join(" · ")}
           </p>
+          {line.instructions && <p className="mt-1 text-xs text-slate-700">{line.instructions}</p>}
         </div>
         <Badge tone={state.tone}>{state.label}</Badge>
       </div>
@@ -135,7 +182,12 @@ function DispenseLine({ api, prescription, line, disabled, onDispensed }: Dispen
           {message.text}
         </Alert>
       )}
-      {!disabled && line.remaining_quantity > 0 && (
+      {unanswered && (
+        <Button size="sm" className="mt-3" disabled={busy} onClick={() => send(unanswered)}>
+          Check this dispense of {unanswered.quantity} again
+        </Button>
+      )}
+      {!unanswered && !disabled && line.remaining_quantity > 0 && (
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label htmlFor={inputId} className="text-xs text-slate-600">
             Quantity to dispense
