@@ -19,10 +19,11 @@ from uuid import UUID
 from app.modules.coordination.schemas import (
     AppointmentDTO,
     CareTaskDTO,
+    CareTaskSummaryDTO,
     FollowUpTaskRequest,
     TestOrderDTO,
 )
-from app.shared.enums import CareTaskStatus
+from app.shared.enums import CareTaskStatus, DataCategory
 from app.shared.schemas import ActorContext
 
 
@@ -39,6 +40,22 @@ class CoordinationServiceProtocol(Protocol):
 
         Overdue tasks are re-evaluated first, so the result never shows an overdue task as
         `pending`.
+        """
+
+    def list_open_tasks(
+        self,
+        patient_id: UUID,
+        *,
+        allowed_categories: set[DataCategory],
+        actor: ActorContext,
+        limit: int = 50,
+    ) -> list[CareTaskSummaryDTO]:
+        """Return the patient's open tasks (`pending`, `in_progress`, `status_unknown`).
+
+        For Member 6's consultation prep and coordination flags. `allowed_categories` is the
+        caller's `PolicyEngine` decision: the result is empty unless it contains `care_tasks`,
+        and always empty for a pharmacist. Overdue tasks are flagged `status_unknown` first.
+        Every non-empty-scope call writes an audit event attributed to `actor`.
         """
 
     def create_care_task_from_followup(

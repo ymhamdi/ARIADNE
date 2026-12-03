@@ -31,6 +31,7 @@ from app.events.schemas import DomainEvent
 from app.modules.audit.interfaces import AuditServiceProtocol
 from app.modules.audit.schemas import AuditEventCreate
 from app.modules.coordination.enums import (
+    OPEN_TASK_STATUSES,
     OVERDUE_ELIGIBLE_STATUSES,
     AppointmentStatus,
     CarePlanStatus,
@@ -60,6 +61,7 @@ from app.modules.coordination.schemas import (
     CarePlanDTO,
     CareTaskCreate,
     CareTaskDTO,
+    CareTaskSummaryDTO,
     CareTaskUpdate,
     FollowUpTaskRequest,
     NotificationDTO,
@@ -101,6 +103,7 @@ class CoordinationAction:
     TASK_STATUS_CHANGED = "care_task.status_changed"
     TASK_FROM_FOLLOWUP = "care_task.create_from_followup"
     TASK_FLAG_UNKNOWN = "care_task.flag_status_unknown"
+    TASK_LIST_OPEN = "care_task.list_open"
     APPOINTMENT_CREATE = "appointment.create"
     REFERRAL_CREATE = "referral.create"
     TEST_ORDER_CREATE = "test_order.create"
@@ -575,6 +578,50 @@ class CoordinationService:
             CareTask.due_at.is_(None), CareTask.due_at.asc(), CareTask.created_at.asc()
         ).limit(limit)
         return [CareTaskDTO.model_validate(t) for t in self._db.execute(stmt).scalars()]
+
+    def list_open_tasks(
+        self,
+        patient_id: UUID,
+        *,
+        allowed_categories: set[DataCategory],
+        actor: ActorContext,
+        limit: int = 50,
+    ) -> list[CareTaskSummaryDTO]:
+        # Pharmacists never see care tasks, whatever scope a caller computed for them.
+        if (
+            actor.active_role == ActorRole.PHARMACIST
+            or DataCategory.CARE_TASKS not in allowed_categories
+        ):
+            return []
+        self._flag_overdue(patient_id, utc_now(), request_id=actor.request_id)
+        stmt = (
+            select(CareTask)
+            .where(
+                CareTask.patient_id == patient_id,
+                CareTask.status.in_([s.value for s in OPEN_TASK_STATUSES]),
+            )
+            .order_by(CareTask.due_at.is_(None), CareTask.due_at.asc(), CareTask.created_at.asc())
+            .limit(limit)
+        )
+        tasks = [
+            CareTaskSummaryDTO(
+                care_task_id=task.id,
+                title=task.title,
+                status=CareTaskStatus(task.status),
+                due_at=task.due_at,
+                condition_case_id=task.condition_case_id,
+            )
+            for task in self._db.execute(stmt).scalars()
+        ]
+        self._record(
+            actor,
+            patient_id=patient_id,
+            action=CoordinationAction.TASK_LIST_OPEN,
+            resource_type=CoordinationResource.CARE_TASK,
+            resource_id=None,
+            metadata={"returned": len(tasks)},
+        )
+        return tasks
 
     def create_care_task_from_followup(
         self, request: FollowUpTaskRequest, *, actor: ActorContext

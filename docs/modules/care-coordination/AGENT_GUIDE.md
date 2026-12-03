@@ -81,18 +81,18 @@ sequenceDiagram
 
 ## 15. Current Implementation Status
 
-Branch `feat/m4-youssef-care-coordination` (2026-12-02).
+First built on `feat/m4-youssef-care-coordination`; all Member 4 branches were merged into `dev` by Member 1 on 2026-12-02. Later rows name the branch that changed them.
 
 | Component | Status | Evidence / notes |
 |---|---|---|
-| `coordination` models (6 tables) | Implemented, tested on SQLite | `backend/app/modules/coordination/models.py`. No Alembic revision yet (see hand-offs). |
-| REST: care plans, care tasks (+ `PATCH`), appointments, referrals | Implemented, tested | `router.py`; mounted in tests only. `pytest app/modules/coordination/tests` → **51 passed**. |
-| `CoordinationServiceProtocol` | Implemented, tested | `list_patient_care_tasks`, idempotent `create_care_task_from_followup`, `detect_overdue_tasks`, `list_upcoming_appointments`, `record_test_result`. |
+| `coordination` models (6 tables) | Implemented, migrated | `backend/app/modules/coordination/models.py`; Alembic `0002_phase3_core_coord_ai` (Member 1). Tests run on SQLite. |
+| REST: care plans, care tasks (+ `PATCH`), appointments, referrals | Implemented, tested, mounted | `router.py`, included in `app/api/v1/router.py` on `dev`. |
+| `CoordinationServiceProtocol` | Implemented, tested | `list_patient_care_tasks`, `list_open_tasks` (Member 6 feed, branch `feat/m4-youssef-ai-open-tasks`), idempotent `create_care_task_from_followup`, `detect_overdue_tasks`, `list_upcoming_appointments`, `record_test_result`. |
 | Overdue → `status_unknown` | Implemented, tested | System-only status, audited (`care_task.flag_status_unknown`), never "missed"/"non-compliant"; re-opening needs a new future `due_at`. |
 | `CareTaskCreated` event | Implemented, tested | Payload = contract identifiers only (no title/description). |
 | Reminder queue (`Notification`) | Implemented, tested (queue only) | Queued 24 h before `due_at`, cancelled on completion, moved on reschedule. When a task becomes `status_unknown` (branch `feat/m4-youssef-coordination-notifications`): the stale reminder is cancelled, the authoring clinician gets `care_task_status_unknown`, the patient (if they have a login) gets `care_task_confirm_outcome` — once per flag. `sweep_overdue_tasks()` flags all patients; `python -m app.modules.coordination.jobs --once` (or `--interval 3600`) runs it from a scheduler (branch `feat/m4-youssef-overdue-sweep-job`, 3 tests in `test_jobs.py`). `DocumentProcessingFailed` → `document_needs_manual_review` for the uploader (idempotent). Templates and their safe wording live in `coordination/notifications.py`. **No delivery worker** yet. 5 tests in `test_notifications.py`. |
 | Test orders (`TestOrderReference`) | Service-level only | Creating an order also creates a `lab_test` task; `record_test_result` closes it. No REST endpoint (contract proposal below). |
-| Patient Core dependency | **MOCK_ADAPTER** | `coordination/mocks.py` until Member 2 merges `PatientCoreService`. |
+| Patient Core dependency | Real | `coordination/adapters.py::PatientCoreAdapter` over Member 2's `PatientCoreService` (see the integration section below). `coordination/mocks.py` remains for unit tests only. |
 | Reusable task board UI (`features/care-coordination`) | Implemented, tested with mock adapter | `<CareTaskBoard />`, `<CareTaskForm />`, live + mock API adapters. `vitest` 8 tests in `tests/professional/CareTaskBoard.test.tsx`. |
 | Care plan & referral UI (`<CarePlanPanel />`, `<ReferralPanel />`) | Implemented, tested with mock adapter (branch `feat/m4-youssef-care-plans-referrals-ui`) | Read-only for patients/caregivers (`canCreate={false}`); clinicians create plans (optionally linked to a visible condition record, review date not in the past) and referrals (optional tracked follow-up → linked `referral_follow_up` task). Mounted in the doctor workspace "Plans & referrals" tab; new plans become selectable in the task form. `vitest` 6 tests in `tests/professional/CarePlansReferrals.test.tsx`. |
 
@@ -130,6 +130,19 @@ This branch merges Member 2's `PatientCoreBackend` and replaces the Patient Core
 | `CareTaskCreated` → Member 2 timeline | Tested | Their `register_patient_core_event_handlers` projects the task; it shows up in the doctor brief's recent timeline. |
 | Tests | `test_patient_core_integration.py` 3 passed; all Member 4 suites 79 passed | Patients created through `PatientCoreService` (real identity mapping), provisional patient gets no reminder. |
 
-**For Member 2:** 8 of the 17 `tests/patient_core` tests fail on `PatientCoreBackend` by itself with the FastAPI version `pyproject.toml` resolves today (0.165): `bind_patient_core_event_session` sets a ContextVar in a sync generator dependency and resets it in a different context (`ValueError: Token ... was created in a different Context`). Member 4 therefore builds `PatientCoreService` directly instead of using `get_patient_core_service`; switch back once that is fixed.
+**For Member 2 (resolved):** the FastAPI 0.165 ContextVar failure in `bind_patient_core_event_session` was fixed on `dev` by Member 1 (`7278fd9`); all `tests/patient_core` tests pass there.
 
-**For Member 1:** `core.dependencies.get_policy_engine` should use the real owner resolver (`PatientCoreService.get_patient_owner_user_id`) once `patient_core` lands; then `get_coordination_policy_engine` can go. The app also needs to call `register_patient_core_event_handlers(bus)` at start-up for the timeline projection.
+**For Member 1:** `core.dependencies.get_policy_engine` now resolves owners through `PatientCoreService` too, but falls back to `patient_id` when Patient Core has no record. Coordination and workspaces keep `get_coordination_policy_engine`, where an unknown patient has no owner, so nobody can act as the "owner" of a record that does not exist. Worth aligning the core resolver to the same rule; then this module can use `get_policy_engine`. `register_patient_core_event_handlers(bus)` is now called at start-up (`app/main.py`).
+
+### Member 6 (AI) integration — branch `feat/m4-youssef-ai-open-tasks` (2026-12-03)
+
+Member 6's consultation prep and coordination flags call `CoordinationServiceProtocol.list_open_tasks(patient_id, *, allowed_categories, actor)`. On `dev` that call still goes to their `MockCoordinationService`, because `get_ai_orchestrator` passes no `coordination_service`.
+
+| What | Status | Evidence |
+|---|---|---|
+| `list_open_tasks` + `CareTaskSummaryDTO` | Implemented, tested | Same field names as Member 6's mirror DTO. Open = `pending`, `in_progress`, `status_unknown`; overdue tasks are flagged first. Empty without `care_tasks` in `allowed_categories`, always empty for a pharmacist. Audited as `care_task.list_open`. |
+| Member 6 flags on real tasks | Tested | `test_ai_open_tasks.py` runs `detect_coordination_flags_for_patient` on a real overdue task and gets one `status_unknown` flag needing human review. |
+
+**For Member 6 / Member 1 (wiring, files they own):**
+1. In `app/ai/adapters/interfaces.py`, replace the mirror `CoordinationServiceProtocol` / `CareTaskSummaryDTO` with `from app.modules.coordination.interfaces import CoordinationServiceProtocol` and `from app.modules.coordination.schemas import CareTaskSummaryDTO` (or keep the mirror and convert with `CareTaskSummaryDTO.model_validate(task.model_dump())`, as `_MemberSixPort` does in the test).
+2. In `app/ai/router.py::get_ai_orchestrator`, add `coordination_service: CoordinationService = Depends(get_coordination_service)` and pass it to `AIOrchestratorService(...)`.

@@ -5,12 +5,10 @@ resolves "who owns this patient" through the same port, so a patient whose `pati
 from their `user_id` can reach their own tasks. Tests swap in `MockPatientCoreService` by
 overriding `get_patient_core`; the PolicyEngine follows automatically.
 
-Why not Member 2's `get_patient_core_service` provider? It binds a ContextVar in a sync
-generator dependency, which fails at teardown under FastAPI 0.165 ("Token ... was created in a
-different Context"; 8 of their own tests fail the same way). Until that is fixed we construct
-`PatientCoreService` directly with the request session. Hand-off: once Member 1's composition
-root wires the real owner resolver into `core.dependencies.get_policy_engine`,
-`get_coordination_policy_engine` can be deleted.
+Why a module-local PolicyEngine? `core.dependencies.get_policy_engine` falls back to treating
+`patient_id` as the owner when Patient Core has no record; here an unknown patient has no owner,
+so nobody can act as the "owner" of a record that does not exist. If the core resolver adopts
+the same rule, `get_coordination_policy_engine` can be replaced by `get_policy_engine`.
 """
 
 from fastapi import Depends

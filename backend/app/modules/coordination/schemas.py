@@ -21,7 +21,7 @@ from app.modules.coordination.enums import (
     TaskSourceModule,
     TestOrderStatus,
 )
-from app.shared.enums import ActorRole, CareTaskStatus
+from app.shared.enums import ActorRole, CareTaskStatus, DataCategory
 from app.shared.schemas import BaseDTO
 from app.shared.time import ensure_utc
 
@@ -134,6 +134,22 @@ class CareTaskDTO(_AuthoredDTO):
     completed_at: datetime | None
     source_module: TaskSourceModule
     source_id: UUID | None
+
+
+class CareTaskSummaryDTO(_UtcDTO):
+    """Minimal open-task view for AI consultation prep and coordination flags (Member 6).
+
+    Field names match the contract Member 6 coded against (`app/ai/adapters/interfaces.py`), so
+    their mirror Protocol can be replaced by an import of this module's interface. No
+    description, notes or authorship: only what a cited "follow-up pending" flag needs.
+    """
+
+    care_task_id: UUID
+    title: str
+    status: CareTaskStatus
+    due_at: datetime | None = None
+    condition_case_id: UUID | None = None
+    data_category: DataCategory = DataCategory.CARE_TASKS
 
 
 # --- Appointments --------------------------------------------------------------------------
