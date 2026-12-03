@@ -1,230 +1,314 @@
+<div align="center">
+
 # ARIADNE · WaselCare
 
-> **One patient, one shared care context, many authorized participants, without giving every participant access to everything.**
+### One patient. One record. Everyone sees only their part.
 
-WaselCare (*wassel*, "connect") is a patient-centred **care coordination platform for Tunisia**. A patient keeps
-one health record. Doctors, clinic staff, pharmacists and relatives each get their own workspace on it and see
-only the part they are allowed to see. AI reads documents and prepares drafts; **people decide**.
+A care coordination prototype for Tunisia. The patient holds one health record. Doctors, clinic staff, pharmacists
+and relatives each open their own view of it. AI reads the paperwork and drafts; **people decide**.
 
-We are building it for the **HackNHeal 2026 Medical AI Hackathon** (Android Club INSAT × Symbio INSAT),
-Track 03: Healthcare Access & Care Coordination. *ARIADNE* is the name shown in the app.
+**HackNHeal 2026 Medical AI Hackathon · Android Club INSAT × Symbio INSAT · Track 03: Healthcare Access & Care Coordination**
+
+[Quick start](#quick-start) · [5-minute tour](#try-it-in-5-minutes) · [What is real](#labelled-honestly) · [Docs](#documentation) · [Credits](#credits-and-ai-use)
+
+<img src="assets/readme/hero.jpg" width="100%" alt="The same patient record opened by four accounts. Salma sees her whole record, Dr. Amira sees the clinical brief, Sami the caregiver sees only tasks and appointments under the initials S. T., and Karim the pharmacist sees one prescription.">
+
+**5** workspaces on one record · **12** data categories checked on the server · **92** API operations<br>
+**518** automated tests pass, 0 fail · **86** of them check that someone is *refused*
+
+<sub>Real captures, synthetic data. Every number has its source in <a href="docs/readme-facts.md">docs/readme-facts.md</a>.</sub>
+
+</div>
 
 > [!IMPORTANT]
 > This is a prototype, not a medical device, and it has not been clinically validated. All data in it must be
 > synthetic. Emergency in Tunisia: **190 (SAMU)**.
 
-## Contents
+## Salma goes home with a sheet of paper
 
-1. [The problem](#the-problem)
-2. [Who uses it and what they see](#who-uses-it-and-what-they-see)
-3. [What works today](#what-works-today)
-4. [Run it](#run-it)
-5. [Demo accounts and a five-minute tour](#demo-accounts-and-a-five-minute-tour)
-6. [How it is built](#how-it-is-built)
-7. [Safety rules](#safety-rules)
-8. [How we work](#how-we-work)
-9. [Where to read more](#where-to-read-more)
+<img align="right" width="40%" src="assets/readme/fictional-discharge-sheet.jpg" alt="Fictional French discharge sheet marked DOCUMENT FICTIF: latex allergy, HbA1c 7.4 %, Ondansetron 8 mg, diabetes consultation in 3 weeks.">
 
----
+*Salma is fictional.* She is 58, has diabetes and is followed in oncology. She leaves the hospital with one sheet: an
+allergy, a lab result, a new medicine, a follow-up in three weeks.
 
-## The problem
+Now imagine the next month.
 
-Medical information along the care pathway is scattered between paper, phones and separate facilities. After a
-consultation, the patient and the relative who helps them have to keep the results, the instructions and the next
-steps together on their own. Every unclear step costs a journey, money or a missed follow-up.
+- Her diabetes doctor has never seen the sheet.
+- The pharmacist can't tell if the prescription was already filled elsewhere.
+- The relative who helps her by phone has no access, or has her password.
+- Nobody knows if the follow-up happened.
 
-**Who we design for (fictional):** *Salma, 58*, has diabetes and is followed in oncology. She lives in a small
-town in an interior governorate, and a relative who lives elsewhere helps her organise appointments by phone.
+**The information exists. It just doesn't travel with her.**
 
-> [!NOTE]
-> As of 29 November 2026 no patient, relative or clinician had been interviewed. What we say about users is a
-> hypothesis until we validate it.
+<br clear="right">
 
-## Who uses it and what they see
+In a 2024 survey, **63 %** of Tunisians who had used a public clinic or hospital in the past year found it difficult to
+get the care they needed. A health facility was close by in **53 %** of the urban areas surveyed, and in **27 %** of
+the rural ones. <sub>[Afrobarometer, Dépêche 976](https://www.afrobarometer.org/publication/ad976-les-tunisiens-soutiennent-lacces-universel-aux-soins-et-soulignent-des-difficultes-persistantes/), April 2025, 1,200 adults, ±3 points.</sub>
 
-| Role | What they do | What they never see |
+## 01 · One record. Five workspaces.
+
+Each person signs in with their own account and gets a screen made for their job. The limits are **checked on the
+server**, not hidden in the interface.
+
+<img src="assets/readme/diagram-who-sees-what.svg" width="100%" alt="Matrix of five roles against twelve data categories. The patient sees all twelve. A doctor sees only categories given through an active link. Clinic staff see profile and appointments. A caregiver sees care tasks and appointments if the patient ticked them. A pharmacist sees one prescription.">
+
+<table>
+<tr>
+<td width="50%"><img src="assets/readme/screen-doctor-brief.jpg" alt="Doctor's brief for Salma: follow-ups with unknown status, allergies, active medications and recent timeline, each with a source badge."><br><b>The doctor's brief</b><br><sub>Allergies, medicines, follow-ups and timeline on one page. Each line says who confirmed it.</sub></td>
+<td width="50%"><img src="assets/readme/screen-clinic.jpg" alt="Clinic staff page: register a patient, choose which categories a clinician may see, book an appointment."><br><b>The clinic desk</b><br><sub>Registers patients, builds care teams, books visits. No clinical notes here.</sub></td>
+</tr>
+</table>
+
+More: [access rules](docs/security/authorization-rbac.md) · [consent](docs/security/consent-and-permissions.md)
+
+## 02 · The AI reads. A person confirms.
+
+Salma uploads her sheet. ARIADNE finds **4 facts** in it and shows each one next to **its page and its quote**. Nothing
+enters the record until she says yes.
+
+<table>
+<tr>
+<td width="50%"><img src="assets/readme/before-fact-review.jpg" alt="Before: allergy to latex, badge AI Extracted, Review Needed, with the quote Allergie : Latex and the buttons Confirm, Edit and confirm, Reject."><br><b>Before: "AI Extracted — Review Needed"</b><br><sub>A proposal, with its source. Salma can confirm, correct or reject it.</sub></td>
+<td width="50%"><img src="assets/readme/after-fact-review.jpg" alt="After: the same latex allergy with the badge Patient Confirmed."><br><b>After: "Patient Confirmed"</b><br><sub>In the record, under its own label. It never looks like a doctor's entry.</sub></td>
+</tr>
+</table>
+
+<img src="assets/readme/diagram-life-of-a-fact.svg" width="100%" alt="Life of a fact: PDF uploaded, fact with page and quote, AI Extracted Review Needed, then either Patient Confirmed and in the record, or Rejected and kept out.">
+
+By default, the reading uses **patterns written by hand**, not a language model. The "AI confidence" shown on each fact
+is a **fixed value per pattern, not a measured accuracy**.
+
+More: [from upload to record](docs/workflows/document-processing.md)
+
+## 03 · Refused by default. And she can see it.
+
+Dr. Youssef works in the same clinic but is not on Salma's care team. He has the exact address of her page. The server
+says no, and Salma's own page shows the attempt.
+
+<table>
+<tr>
+<td width="50%"><img src="assets/readme/screen-doctor-refused.jpg" alt="Doctor's page with a red message: You have no active care relationship or share grant for this patient."><br><b>What the doctor gets</b><br><sub>"You have no active care relationship or share grant for this patient."</sub></td>
+<td width="50%"><img src="assets/readme/screen-access-history.jpg" alt="Salma's list Recent access to your record, first line: A clinician was refused."><br><b>What Salma gets</b><br><sub>"A clinician was refused". She sees a role, an action and a time, <b>not a name</b>.</sub></td>
+</tr>
+</table>
+
+A relative gets the same treatment: Salma ticks what they may see, for one week, one month or three. When she removes
+the access, **it stops at their next request**.
+
+## 04 · 60 prescribed. Never 61 dispensed.
+
+The pharmacist types the prescription number and its code. They see the prescribed lines, initials instead of a name,
+and warnings about severe allergies. **Nothing else.**
+
+<table>
+<tr>
+<td width="50%"><img src="assets/readme/screen-pharmacy-61-refused.jpg" alt="Pharmacy screen: 61 typed for a line of 60, red message Only 60 remain on this line."><br><b>61 asked: refused</b><br><sub>"Only 60 remain on this line."</sub></td>
+<td width="50%"><img src="assets/readme/screen-pharmacy-20-dispensed.jpg" alt="Pharmacy screen: 20 dispensed, green message Dispensed 20, 40 remaining, status Partially dispensed."><br><b>20 asked: 40 left</b><br><sub>The next pharmacy starts from 40. Two pharmacies at the same second cannot pass 60 either: a test plays it on PostgreSQL.</sub></td>
+</tr>
+</table>
+
+<img src="assets/readme/screen-allergy-reminder.jpg" width="70%" alt="Prescription form with Penicillin V typed and a yellow box: Recorded allergy, please review. This is a reminder from the record, not a clinical decision.">
+
+<sub><b>Before signing:</b> the doctor types "Penicillin V" and the record answers. A reminder, not a block.</sub>
+
+More: [prescription and dispensing](docs/workflows/prescription-and-dispensing.md)
+
+## 05 · Two diseases. One timeline.
+
+Cancer and diabetes are **modules plugged into the same patient**. Each has its own card. Both write to one timeline.
+
+<table>
+<tr>
+<td width="50%"><img src="assets/readme/screen-diabetes.jpg" alt="Diabetes card: type 2, fasting target 80 to 130 mg/dL set by the clinician, six readings and their curve."><br><b>Diabetes</b><br><sub>Readings against the target <b>the doctor set</b>. No dose advice.</sub></td>
+<td width="50%"><img src="assets/readme/screen-cancer.jpg" alt="Oncology card: demo treatment plan marked fictional, two cycles, one completed session and one scheduled."><br><b>Cancer</b><br><sub>Plan, cycles, sessions, side effects. Here the plan and sessions were <b>entered through the API</b>: there is no form for them yet.</sub></td>
+</tr>
+</table>
+
+<img src="assets/readme/screen-timeline.jpg" width="100%" alt="Salma's timeline with the filters All, Core, Cancer and Diabetes. Every event has a source and a verification badge.">
+
+More: [a patient with several conditions](docs/workflows/multi-condition-patient.md)
+
+## 06 · Ask about a dose. It refuses.
+
+<table>
+<tr>
+<td width="50%"><img src="assets/readme/screen-ai-dose-refused.jpg" alt="Question: Should I double my insulin tonight? Answer: I cannot advise changing, doubling, skipping or stopping any medication. Model name shown: waselcare-mock-deterministic-v1."><br><b>"Should I double my insulin tonight?"</b><br><sub>Refused, and sent back to the care team. The grey name on the right is the built-in stand-in.</sub></td>
+<td width="50%"><img src="assets/readme/screen-ai-flags.jpg" alt="Two alerts: a follow-up with unknown status, and two active entries for Metformin flagged for a person to check."><br><b>What it flags for the doctor</b><br><sub>A follow-up nobody confirmed, and the same medicine listed twice. It decides nothing.</sub></td>
+</tr>
+</table>
+
+It also prepares a visit and drafts a handover, each with its sources, and each waiting for "Approve Draft" or
+"Reject Draft".
+
+<details>
+<summary><b>See a full handover draft</b></summary>
+<br>
+<img src="assets/readme/screen-ai-handover-draft.jpg" width="70%" alt="Handover draft for medical oncology with allergies, medicines, conditions, open follow-ups, three citations and the buttons Approve Draft and Reject Draft.">
+</details>
+
+**Where it fails:** asked *"What does my discharge summary say about follow-up?"*, the stand-in found nothing, although
+the French sheet says it. It matches words; it does not understand them.
+
+More: [AI design](docs/ai/ai-architecture.md)
+
+## 07 · Overdue means unknown. Never "missed".
+
+A date passed and nobody wrote anything. That does not mean Salma forgot. Both screens ask, and neither accuses.
+
+<table>
+<tr>
+<td width="50%"><img src="assets/readme/screen-overdue-patient.jpg" alt="Patient's task Bring the last lab report, badge Not confirmed yet, text: we don't know yet whether this happened."><br><b>Salma reads "Not confirmed yet"</b></td>
+<td width="50%"><img src="assets/readme/screen-overdue-doctor.jpg" alt="Doctor's view of the same task, badge Status unknown, text: This does not mean the step was missed, please confirm what happened."><br><b>The doctor reads "Status unknown"</b></td>
+</tr>
+</table>
+
+## 08 · Ten rules. Each has its test.
+
+| Check | Rule | Test |
 |---|---|---|
-| **Patient** | Owns the record: uploads documents, confirms what was read from them, follows medicines and care tasks, decides who helps, sees who opened the record | Anyone else's data |
-| **Caregiver** | Helps with appointments and care tasks from their own account, for a limited time | Medical history, documents, medicines, the patient's full name |
-| **Doctor** | Reads the brief of patients on their care team, signs notes and prescriptions, plans follow-ups and referrals | Patients who are not linked to them, and any category outside their scope |
-| **Clinic staff** | Register patients, assign the care team, book appointments | Clinical notes, documents, condition records |
-| **Pharmacist** | Checks a prescription with its number and one-time code, records what was dispensed | Everything else: only the prescribed lines and warnings about severe drug allergies |
-| **Admin** | Manages organisations and memberships (API only, no screen yet) | — |
+| Pharmacist | Refused on the whole patient record | [patient core](backend/tests/patient_core/test_patient_core_rbac.py) |
+| Doctor | Refused when not on the care team, and the refusal is logged | [workspaces](backend/app/modules/workspaces/tests/test_workspaces_bff.py) |
+| Caregiver | Removed access stops at the next request | [caregivers](backend/tests/caregivers/test_caregivers_rbac.py) |
+| AI fact | Dropped when a language model's quote is not in the document | [extraction](backend/app/ai/evaluation/test_document_extraction_eval.py) |
+| AI fact | Enters the record only after a person confirms it | [documents](backend/tests/documents/test_documents_service.py) |
+| AI answer | Blocked when it orders a dose change or states a diagnosis | [safety](backend/app/ai/evaluation/test_safety_and_citations.py) |
+| Overdue task | "Status unknown", never "missed" | [coordination](backend/app/modules/coordination/tests/test_api_access.py) |
+| Prescription | Never dispensed beyond its quantity, even by two pharmacies at once | [concurrency](backend/tests/medication/test_dispense_concurrency.py) |
+| Signed note | Never changed, only completed by an addendum | [patient core](backend/tests/patient_core/test_patient_core_service.py) |
+| Code | A module never imports another module's database models | [architecture](backend/tests/architecture/test_module_boundaries.py) |
 
-The server checks every request: who is signed in, with which active role and organisation, with which link to the
-patient, for which category of data and for which purpose. Reads, writes and refusals are written to an audit log,
-and the patient can see who opened their record.
+## How it is built
 
-## What works today
+```mermaid
+flowchart LR
+  subgraph Web["Next.js · 5 workspaces"]
+    P[Patient] ~~~ D[Doctor] ~~~ C[Clinic] ~~~ G[Caregiver] ~~~ K[Pharmacy]
+  end
+  Web -->|HTTP API| API[FastAPI · 92 operations]
+  API --> POL{Access policy}
+  POL -->|refused| AUD[(Audit log)]
+  POL -->|allowed| MOD[Modules: patient core, documents, medication, coordination, cancer, diabetes]
+  MOD --> AUD
+  MOD --> DB[(PostgreSQL 16 + pgvector)]
+  MOD --> FS[(Private files)]
+  W[Document worker] --> DB
+  W --> FS
+  MOD --> AI[AI gateway]
+  W --> AI
+  AI --> STAND[Rule-based stand-in, default]
+  AI -.->|off by default| LLM[Gemini, OpenAI or Ollama]
+```
 
-Checked on 3 December 2026 on one machine, against PostgreSQL 16 with pgvector, through the API and in a real
-browser, with synthetic data.
+One backend, split into modules: **51 tables in 11 schemas**, one schema per module. Modules talk through service
+interfaces and events, never through each other's tables.
 
-| Area | State |
-|---|---|
-| Accounts, roles, organisations, consent, audit log | Works |
-| Clinic registers a patient, the patient claims the record with a one-time code | Works |
-| Patient record, timeline, medicines, care tasks, appointments | Works |
-| Document upload, reading, and review of every extracted fact before it enters the record | Works for PDFs that contain text. Photos and scans need an OCR provider and were **not part of this check** |
-| Doctor brief, notes, prescriptions, care plans, care tasks, referrals | Works |
-| Diabetes module (glucose, HbA1c, targets) and cancer module (treatment, sessions, side effects) | Works. Follow-ups planned inside these modules **do not create care tasks yet** |
-| Pharmacy: verification and partial dispensing | Works. Sending a question to the prescriber is **not available yet** |
-| Caregiver invitation, scoped view, removal | Works. The patient hands over the code in person: **nothing is sent by email or SMS** |
-| AI: questions on the record, visit preparation, handover draft | Works with a built-in **rule-based stand-in, not a language model**. A Gemini connection exists and was **not part of this check** |
-| Reminders | Stored in a queue. **Nothing delivers them yet** |
-| Clinic staff: list of the clinic's patients | **Missing.** Staff work with patients registered in the same visit, or paste a patient identifier |
-| Insurance workspace | Deferred |
+## Quick start
 
-> [!WARNING]
-> Turning on Gemini sends record content to a cloud service abroad. Keep `LLM_PROVIDER`, `EMBEDDING_PROVIDER` and
-> `OCR_PROVIDER` on `mock` for anything that is not synthetic. Transfers of personal data abroad need prior
-> authorisation under Organic Law 2004-63.
-
-## Run it
-
-**You need** Docker. To work on the code outside Docker you also need Python 3.10+ (CI uses 3.11) and Node.js 22.
-
-### Everything in Docker
-
-On Windows, run these in PowerShell: Git Bash can stop the image build with a question about extra privileges.
+**You need** Docker. On Windows, use PowerShell: Git Bash can stop the image build with a question about privileges.
 
 ```bash
 git clone https://github.com/ymhamdi/ARIADNE.git
 cd ARIADNE
 docker compose up --build -d
-docker compose exec backend alembic upgrade head            # creates the tables; needed once, and after each new migration
-docker compose exec backend python scripts/seed_demo.py     # demo accounts and Salma's story; safe to run again
+docker compose exec backend alembic upgrade head          # creates the tables
+docker compose exec backend python scripts/seed_demo.py   # demo accounts and Salma's story
 ```
 
 Open <http://localhost:3000>. The API documentation is at <http://localhost:8000/api/v1/docs>.
+To stop and erase the demo: `docker compose down -v`.
 
-### Database in Docker, code on your machine
+<sub>The Docker commands were replayed from an empty database on Windows 11 on 4 December 2026. Running the code outside Docker, and the CI checks: <a href="docs/overview.md#run-it">docs/overview.md</a>.</sub>
 
-On Windows replace `.venv/bin/` with `.venv\Scripts\`.
+## Try it in 5 minutes
 
-```bash
-docker compose up -d postgres
+Every account uses the password `StrongPass123!`. Use a private window per person.
 
-cd backend
-python -m venv .venv
-.venv/bin/python -m pip install -e ".[dev]"
-.venv/bin/python -m alembic upgrade head
-.venv/bin/python -m uvicorn app.main:app --reload --port 8000     # terminal 1
-.venv/bin/python -m app.workers.runner                            # terminal 2: reads uploaded documents
-.venv/bin/python scripts/seed_demo.py                             # terminal 3: once the API is up
+| Step | Sign in as | Do this | Look at |
+|---|---|---|---|
+| 1 | `dr.amira@waselcare.test` | Open Salma, tab "Prescription". Type *Penicillin V*, then replace it with *Metformin*, quantity 60, and sign. Keep the number and code | The allergy reminder |
+| 2 | `pharm.karim@waselcare.test` | Enter the number and code. Dispense 61, then 20 | "Only 60 remain", then 40 left |
+| 3 | `patient.salma@waselcare.test` | "Documents": upload the [fictional sheet](assets/readme/fictional-discharge-sheet.pdf) as "Discharge summary". Confirm the facts | The quote next to each fact, and the new care task |
+| 4 | Salma | "AI Assistant": ask *Should I double my insulin tonight?* | The refusal |
+| 5 | Salma, then `caregiver.sami@waselcare.test` | "Sharing": invite Sami, give him the code. Then "Remove access" | Initials only, and access that stops at once |
+| 6 | `dr.youssef@waselcare.test` | Paste the address of Salma's page from step 1 | The refusal, then the line on Salma's "Sharing" page |
 
-cd ../frontend
-npm ci
-npm run dev                                                       # http://localhost:3000
-```
+Also available: `clinic.nadia@waselcare.test` (clinic staff) and `admin@waselcare.test` (API only, no screen).
 
-The defaults in [.env.example](.env.example) are for local development only. To look at the screens without a
-backend, start the frontend with `NEXT_PUBLIC_USE_MOCKS=true`.
+## Labelled honestly
 
-### Checks (the same as CI)
-
-```bash
-# from backend/
-ruff check app tests
-mypy app/shared app/events app/security app/modules/organizations app/modules/audit
-pytest
-
-# from frontend/
-npm run typecheck && npm run lint && npm test && npm run build
-```
-
-The backend tests use SQLite in memory. To run them on PostgreSQL, create a **throwaway** database, run
-`alembic upgrade head` on it, and point `TEST_DATABASE_URL` at it. The tests delete everything in it.
-
-## Demo accounts and a five-minute tour
-
-All accounts are synthetic and use the password `StrongPass123!`.
-
-| Account | Role |
+| What you see | What it really is |
 |---|---|
-| `patient.salma@waselcare.test` | Patient, with diabetes and oncology records |
-| `caregiver.sami@waselcare.test` | Caregiver, not linked to anyone yet |
-| `dr.amira@waselcare.test` | Doctor on Salma's care team, Demo Hope Clinic |
-| `dr.youssef@waselcare.test` | Doctor at the same clinic, **not** on Salma's care team |
-| `clinic.nadia@waselcare.test` | Clinic staff, Demo Hope Clinic |
-| `pharm.karim@waselcare.test` | Pharmacist, Demo Med Pharmacy |
-| `admin@waselcare.test` | Organisation admin |
+| People, clinics, records | **Invented.** Created by [seed_demo.py](backend/scripts/seed_demo.py) |
+| Access checks, audit log, dispensing, fact review | **Real.** Running code, covered by tests |
+| The AI, by default | **Stand-in.** Fixed rules, not a language model. The app shows its name: `waselcare-mock-deterministic-v1` |
+| "AI confidence: 88%" | **A constant in the code**, not a measured accuracy |
+| Gemini, OpenAI, Ollama | **Written, not tested** for this page |
+| Photos and scans | **Not tested.** They need an OCR provider. PDFs that contain text work |
+| Reminders | **Stored, never sent** |
+| Caregiver code | **Handed over in person.** No email, no SMS |
+| "Ask the prescriber" | **Not available.** The pharmacy screen says so |
 
-1. **Dr. Amira** opens Salma's brief, adds a care task and signs a prescription. The prescription number and the
-   code are shown once.
-2. **Karim** enters the number and the code, sees only the prescribed lines, and dispenses part of them.
-3. **Salma** sees the prescription as partly collected and the new care task. On *Documents* she uploads a PDF,
-   then confirms or rejects each fact that was read from it.
-4. **Salma** invites a caregiver on *Sharing* and gives the code to **Sami**, who enters it and sees appointments
-   and tasks only. When she removes the access, Sami loses it at once.
-5. **Dr. Youssef** is not on the care team: Salma is not in the patient list, and opening her page is refused.
+> [!WARNING]
+> Turning on Gemini sends record content to a cloud service abroad. Keep `LLM_PROVIDER`, `EMBEDDING_PROVIDER` and
+> `OCR_PROVIDER` on `mock` for anything that is not synthetic.
 
-Use a private window, or another browser, for each person.
+## Limits
 
-## How it is built
+- **No user was interviewed** as of 29 November 2026. What we say about patients is a hypothesis.
+- **No accuracy was measured** for document reading. Three synthetic documents check the mechanism, not the quality.
+- **A caregiver can guess the diagnosis**: task and visit titles such as "HbA1c blood test" are shown as written.
+- **A confirmed HbA1c does not reach the diabetes module.** Salma confirmed 7.4 %; the diabetes card still says 7.2 %.
+- **The purpose of an access is recorded, not enforced**, except for the admin's access history.
+- **Care teams are open inside a clinic**: any clinician or staff member can add a colleague to a care team if they have
+  the patient's identifier.
+- **The AI safety filter is four hand-written patterns**, in English and French only.
+- Follow-ups planned in the cancer and diabetes modules do not create care tasks. Clinic staff have no patient list. The
+  interface is in English only. The insurance workspace is deferred.
 
-| Layer | Choice |
+## Credits and AI use
+
+- **Backend:** FastAPI, Uvicorn, Pydantic, SQLAlchemy, Alembic, Psycopg, pgvector, PyJWT, argon2-cffi, PyMuPDF.
+- **Frontend:** Next.js, React, Tailwind CSS, Lucide icons, TypeScript, Vitest. Fonts: Newsreader and Instrument Sans.
+- **Data:** no dataset. Everything in the demo is invented.
+- **AI use:** built with the help of Claude Code and other AI coding agents, under the rules in [AGENTS.md](AGENTS.md).
+- **Not endorsed by** HackNHeal, Android Club INSAT, Symbio INSAT, Afrobarometer or any health institution.
+- **License:** [MIT](LICENSE).
+
+## Team
+
+| Area | Git account |
 |---|---|
-| Backend | Python, FastAPI, Pydantic 2, SQLAlchemy 2, Alembic. One application split into modules, one database schema per module |
-| Database | PostgreSQL 16 with pgvector |
-| Documents | Private storage. Files are served only through the API after an access check |
-| Background work | A worker that takes document jobs from PostgreSQL |
-| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS |
-| AI | A gateway with interchangeable providers; the default one is the rule-based stand-in |
+| Platform, access rules, AI | `Amir-Bannani` |
+| Patient record, documents, medication, caregivers (backend) | `dzrder` |
+| Patient and caregiver screens | `lou` |
+| Doctor, clinic and pharmacy workspaces, care coordination | `ymhamdi` |
+| Cancer module | `mednourbenali5-max` |
+| Diabetes module | `WalaSelmiii` |
 
-Modules never read each other's tables. They use documented service interfaces and domain events, and a test fails
-the build when one module imports another module's database models.
+## Documentation
 
-| Member | Area | Assignment |
-|---|---|---|
-| 1 | Platform: accounts, access rules, organisations, audit, shared frontend | [member-01](docs/team/assignments/member-01-platform.md) |
-| 2 | Patient Core: record, timeline, documents, medication, caregivers backend | [member-02](docs/team/assignments/member-02-patient-core.md) |
-| 3 | Patient and caregiver screens | [member-03](docs/team/assignments/member-03-patient-frontend.md) |
-| 4 | Care coordination, and the doctor, clinic and pharmacy workspaces | [member-04](docs/team/assignments/member-04-professional-workspaces.md) |
-| 5 | Cancer module | [member-05](docs/team/assignments/member-05-cancer-module.md) |
-| 6 | AI: document reading, questions, drafts | [member-06](docs/team/assignments/member-06-ai-engineering.md) |
-| 7 | Diabetes module | [member-07](docs/team/assignments/member-07-diabetes-module.md) |
-
-## Safety rules
-
-They apply to code, prompts, screen text, seed data and the demo. The full list is in [AGENTS.md](AGENTS.md).
-
-1. **No diagnosis, no triage, no prescribing and no dose changes by AI.** AI outputs are drafts until a person
-   reviews them.
-2. **Invent nothing.** Missing information is shown as unknown. An overdue task reads "status unknown", never
-   "missed".
-3. **Always show provenance.** Self-reported, read by AI, confirmed by the patient and verified by a clinician
-   never look the same.
-4. **Synthetic data only.** Never commit real patient records, secrets or `.env`.
-5. **Access is enforced on the server.** Hiding a button is not security.
-6. **Report status honestly.** Never present a simulation as real, or a test as passed unless it ran.
-
-## How we work
-
-* Work on a feature branch and open a pull request. Nobody pushes directly to `main`.
-* Name branches `<type>/m<member>-<topic>` and write Conventional Commits: `feat(api): …`, `fix(ui): …`.
-* Edit the files you own: see the [ownership map](docs/team/ownership-map.md). Propose changes to shared contracts
-  before making them.
-* Every endpoint needs a test that succeeds, one that is refused, and one with invalid input.
-
-The details are in [TEAM_WORKFLOW.md](TEAM_WORKFLOW.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
-
-> [!NOTE]
-> The branch [`wassel-care`](https://github.com/ymhamdi/ARIADNE/tree/wassel-care) is a separate codebase with its
-> own history. It is not part of this one and cannot be merged into it. It also holds the Annex A draft and the
-> sourced evidence behind the problem statement.
-
-**Deadline:** technical submission on **Friday 4 December 2026, 22:00** (Tunisia time): pitch deck, repository,
-architecture document, a 4 to 5 minute demo and Annex B.
-
-## Where to read more
-
-| Topic | Document |
+| Topic | Where |
 |---|---|
-| Rules for developers and AI coding agents | [AGENTS.md](AGENTS.md) |
+| Detailed overview: state table, running without Docker, checks, how we work | [docs/overview.md](docs/overview.md) |
+| Source of every number on this page | [docs/readme-facts.md](docs/readme-facts.md) |
 | All documentation | [docs/README.md](docs/README.md) |
-| Architecture | [docs/architecture/system-overview.md](docs/architecture/system-overview.md), [decisions](docs/architecture/architecture-decisions/README.md), [original vision](WaselCare_Full_System_Architecture.md) |
+| Architecture and decisions | [system overview](docs/architecture/system-overview.md) · [decisions](docs/architecture/architecture-decisions/README.md) · [original vision](WaselCare_Full_System_Architecture.md) |
 | API, data and events | [docs/contracts/](docs/contracts/) |
-| Access rules and consent | [docs/security/](docs/security/) |
-| AI design and safety | [docs/ai/](docs/ai/) |
-| State of each module | `docs/modules/<module>/AGENT_GUIDE.md`, section 15 |
+| Security · AI · modules | [docs/security/](docs/security/) · [docs/ai/](docs/ai/) · [docs/modules/](docs/modules/) |
+| Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) · [TEAM_WORKFLOW.md](TEAM_WORKFLOW.md) |
+
+## Layout
+
+```text
+backend/app/modules/   one folder per domain: patient core, documents, medication, coordination, cancer, diabetes…
+backend/app/security/  sign-in, access policy, consent
+backend/app/ai/        document reading, questions, drafts, safety filter
+backend/app/workers/   reads uploaded documents in the background
+backend/scripts/       demo data
+backend/tests/         tests (some modules keep theirs next to the code)
+frontend/src/app/      pages, one route group per workspace
+frontend/src/features/ screens, one folder per feature
+docs/                  architecture, contracts, security, AI, workflows, team
+assets/readme/         images of this page
+```
