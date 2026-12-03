@@ -178,7 +178,10 @@ export function createMockSharingApi(options: MockSharingOptions = {}): SharingA
     },
     async listAccessHistory(patientId, limit = 20) {
       assertPatient(patientId);
-      return history.slice(0, limit).map((e) => ({ ...e }));
+      return history
+        .filter((e) => e.actor_user_id !== SYNTHETIC_PATIENT_IDS.userId)
+        .slice(0, limit)
+        .map((e) => ({ ...e }));
     },
   };
 }

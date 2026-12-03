@@ -19,5 +19,6 @@ class AuditServiceProtocol(Protocol):
         limit: int = 20,
         offset: int = 0,
         actor_filter_user_id: UUID | None = None,
+        exclude_actor_user_id: UUID | None = None,
     ) -> tuple[list[AuditEventDTO], int]:
-        """List audit events for a patient, optionally filtered by actor."""
+        """List audit events for a patient, optionally only by one actor or without one actor."""

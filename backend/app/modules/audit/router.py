@@ -22,6 +22,7 @@ def get_patient_access_history(
     patient_id: UUID,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    exclude_own: bool = Query(default=False, description="Leave out the caller's own activity"),
     actor: ActorContext = Depends(get_actor_context),
     policy: PolicyEngineProtocol = Depends(get_policy_engine),
     audit_service: AuditServiceProtocol = Depends(get_audit_service),
@@ -49,6 +50,7 @@ def get_patient_access_history(
         limit=limit,
         offset=offset,
         actor_filter_user_id=actor_filter,
+        exclude_actor_user_id=actor.user_id if exclude_own else None,
     )
     return PaginatedResponse[AuditEventDTO](
         items=items,

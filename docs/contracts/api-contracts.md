@@ -55,7 +55,7 @@ Cursor-based pagination is optional for high-volume timeline streams (`?before=<
 | `POST` | `/api/v1/patients/{patient_id}/care-team` | Assign clinician/org care-team relationship |
 | `POST` | `/api/v1/patients/{patient_id}/access-grants` | Create scoped access grant (writes `ConsentRecord`) |
 | `DELETE` | `/api/v1/patients/{patient_id}/access-grants/{grant_id}` | Revoke access grant (writes `ConsentRecord` + `ConsentRevoked` event) |
-| `GET` | `/api/v1/patients/{patient_id}/access-history` | Patient/admin audit trail view |
+| `GET` | `/api/v1/patients/{patient_id}/access-history` | Patient/admin audit trail view. `exclude_own=true` leaves out the caller's own activity |
 
 ### Patient Core, Documents, Medications & Caregivers (Member 2)
 | Method | Path | Purpose |

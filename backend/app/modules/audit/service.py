@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.audit.models import AuditEvent
@@ -41,10 +41,19 @@ class AuditService:
         limit: int = 20,
         offset: int = 0,
         actor_filter_user_id: UUID | None = None,
+        exclude_actor_user_id: UUID | None = None,
     ) -> tuple[list[AuditEventDTO], int]:
         filters = [AuditEvent.patient_id == patient_id]
         if actor_filter_user_id is not None:
             filters.append(AuditEvent.actor_user_id == actor_filter_user_id)
+        if exclude_actor_user_id is not None:
+            # System events have no actor and stay listed.
+            filters.append(
+                or_(
+                    AuditEvent.actor_user_id.is_(None),
+                    AuditEvent.actor_user_id != exclude_actor_user_id,
+                )
+            )
 
         total_stmt = select(func.count()).select_from(AuditEvent).where(*filters)
         total = int(self._db.execute(total_stmt).scalar_one())
