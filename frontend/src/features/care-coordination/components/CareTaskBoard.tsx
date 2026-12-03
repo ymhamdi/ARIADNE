@@ -3,11 +3,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Badge, Button, Card } from "@/components/ui";
 import { WaselCareApiError } from "@/lib/api-client/client";
-import { localInputToIso, type CoordinationApi } from "@/features/care-coordination/api";
+import { dueDateToIso, type CoordinationApi } from "@/features/care-coordination/api";
 import {
   SOURCE_LABELS,
   TASK_TYPE_LABELS,
-  formatDateTime,
+  formatDate,
 } from "@/features/care-coordination/components/format";
 import { TaskStatusBadge } from "@/features/care-coordination/components/TaskStatusBadge";
 import type {
@@ -211,7 +211,7 @@ function TaskRow({ task, viewer, actionsAllowed, busy, onUpdate }: TaskRowProps)
         <div>
           <p className="text-sm font-medium text-slate-900">{task.title}</p>
           <p className="mt-0.5 text-xs text-slate-500">
-            {TASK_TYPE_LABELS[task.task_type]} · Due {formatDateTime(task.due_at)}
+            {TASK_TYPE_LABELS[task.task_type]} · Due {formatDate(task.due_at)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
@@ -262,7 +262,7 @@ function TaskRow({ task, viewer, actionsAllowed, busy, onUpdate }: TaskRowProps)
               className="flex items-center gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
-                const iso = localInputToIso(newDue);
+                const iso = dueDateToIso(newDue);
                 if (iso) void onUpdate(task, { due_at: iso }, "Task re-opened with a new date.");
               }}
             >
@@ -271,7 +271,7 @@ function TaskRow({ task, viewer, actionsAllowed, busy, onUpdate }: TaskRowProps)
               </label>
               <input
                 id={`due-${task.id}`}
-                type="datetime-local"
+                type="date"
                 className="rounded-md border border-slate-300 px-2 py-1 text-xs"
                 value={newDue}
                 onChange={(event) => setNewDue(event.target.value)}

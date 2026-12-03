@@ -83,3 +83,12 @@ export function localInputToIso(value: string): string | null {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
 }
+
+/**
+ * `<input type="date">` → the end of that day in Tunisia (UTC+1 all year). Due dates never ask for a
+ * time: a `datetime-local` field with only the date typed reports an empty value, so the due date
+ * used to be dropped without a word.
+ */
+export function dueDateToIso(value: string): string | null {
+  return value ? localInputToIso(`${value}T23:59:00+01:00`) : null;
+}

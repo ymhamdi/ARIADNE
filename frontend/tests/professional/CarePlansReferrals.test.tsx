@@ -74,7 +74,7 @@ describe("<ReferralPanel />", () => {
       target: { value: "Synthetic: review of glucose follow-up" },
     });
     fireEvent.change(within(form).getByLabelText("Track the specialist visit by (optional)"), {
-      target: { value: "2026-12-30T09:00" },
+      target: { value: "2026-12-30" },
     });
     fireEvent.click(within(form).getByRole("button", { name: "Send referral" }));
 
@@ -85,7 +85,7 @@ describe("<ReferralPanel />", () => {
     expect(spy.mock.calls[0][1]).toEqual({
       target_specialty: "Endocrinology",
       reason: "Synthetic: review of glucose follow-up",
-      follow_up_due_at: expect.stringMatching(/^2026-12-30T\d{2}:00:00\.000Z$/),
+      follow_up_due_at: "2026-12-30T22:59:00.000Z",
     });
     const tasks = await api.listTasks(PATIENT);
     expect(tasks.map((t) => t.task_type)).toEqual(["referral_follow_up"]);
@@ -99,7 +99,7 @@ describe("<ReferralPanel />", () => {
     fireEvent.change(within(form).getByLabelText("Specialty"), { target: { value: "Cardiology" } });
     fireEvent.change(within(form).getByLabelText("Reason for referral"), { target: { value: "Synthetic" } });
     fireEvent.change(within(form).getByLabelText("Track the specialist visit by (optional)"), {
-      target: { value: "2026-11-30T09:00" },
+      target: { value: "2026-11-30" },
     });
     fireEvent.click(within(form).getByRole("button", { name: "Send referral" }));
     expect(await within(form).findByText("The follow-up date must be in the future.")).toBeInTheDocument();

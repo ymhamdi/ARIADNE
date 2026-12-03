@@ -11,6 +11,15 @@ const DATE_TIME = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Africa/Tunis",
 });
 
+const DATE = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Tunis" });
+
+/** Due dates are shown without a time. */
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "No date";
+  const parsed = new Date(iso);
+  return Number.isNaN(parsed.getTime()) ? "Invalid date" : DATE.format(parsed);
+}
+
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "No date";
   const parsed = new Date(iso);

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Badge, Button, Card } from "@/components/ui";
 import { WaselCareApiError } from "@/lib/api-client/client";
-import { localInputToIso, type CoordinationApi } from "@/features/care-coordination/api";
+import { dueDateToIso, type CoordinationApi } from "@/features/care-coordination/api";
 import type { ReferralDTO, ReferralStatus } from "@/features/care-coordination/types";
 
 const STATUS: Record<ReferralStatus, { label: string; tone: "info" | "success" | "neutral" | "warning" }> = {
@@ -62,13 +62,14 @@ export function ReferralPanel({
     void load();
   }, [load]);
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setResult(null);
-    const followUpIso = localInputToIso(followUp);
+    const followUpIso = dueDateToIso(followUp);
     const problems: string[] = [];
     if (specialty.trim().length < 2) problems.push("Enter the specialty.");
     if (reason.trim().length < 2) problems.push("Explain the reason for the referral.");
+    if (!event.currentTarget.checkValidity()) problems.push("The follow-up date is not complete.");
     if (followUp && (!followUpIso || new Date(followUpIso).getTime() <= now().getTime())) {
       problems.push("The follow-up date must be in the future.");
     }
@@ -157,7 +158,7 @@ export function ReferralPanel({
           <label className="block text-sm text-slate-700">
             Track the specialist visit by (optional)
             <input
-              type="datetime-local"
+              type="date"
               className={FIELD}
               value={followUp}
               onChange={(e) => setFollowUp(e.target.value)}
