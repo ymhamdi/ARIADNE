@@ -70,5 +70,5 @@ See [document-processing.md](../../workflows/document-processing.md).
 | Component | Status | Notes |
 |---|---|---|
 | Vault & Worker Interface Spec | Defined (Phase 1) | `ADR-005` |
-| Document Vault API (M2) | Not Started | Planned Phase 3 (`MockDocumentVaultService` adapter used in M6 evals) |
+| Document Vault API (M2) | Implemented, tested | `app/modules/documents/`, migration `0004`. Upload, worker, fact review and promotion checked end to end on 2026-12-03 with a synthetic PDF that contains text. Scans were not re-tested. |
 | OCR & Extraction Worker (M6) | Implemented (Mock Vault + Real PyMuPDF / Gemini Vision OCR) | `PyMuPDF` digital text, `GeminiVisionOCRProvider` + `TesseractOCRProvider` fallback, bilingual EN/FR classifier & grounded extractor, `DocumentChunkIndexer`, `workers/runner.py` |

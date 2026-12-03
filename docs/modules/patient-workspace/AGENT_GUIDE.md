@@ -83,6 +83,6 @@ sequenceDiagram
 ## 15. Current Implementation Status
 | Component | Status | Notes |
 |---|---|---|
-| Route Groups & Dashboard | Not Started | Blocked on Phase 2 Next.js shell (Member 1) |
-| Timeline & Document Review UI | Not Started | Planned Phase 3 (mock-first) |
-| Meds & Slot Integration | Not Started | Planned Phase 3–4 |
+| Route Groups & Dashboard | Implemented, tested | Checked end to end on 2026-12-03 (PostgreSQL, API and browser, synthetic data). |
+| Timeline & Document Review UI | Implemented, tested | Same check. |
+| Meds & Slot Integration | Implemented, tested | Medicines, prescriptions with the quantity collected, condition panels and the AI assistant page. |

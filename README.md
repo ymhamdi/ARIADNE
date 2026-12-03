@@ -65,12 +65,12 @@ browser, with synthetic data.
 | Accounts, roles, organisations, consent, audit log | Works |
 | Clinic registers a patient, the patient claims the record with a one-time code | Works |
 | Patient record, timeline, medicines, care tasks, appointments | Works |
-| Document upload, reading, and review of every extracted fact before it enters the record | Works for PDFs that contain text. Reading photos and scans needs an OCR provider and **has not been tested** |
+| Document upload, reading, and review of every extracted fact before it enters the record | Works for PDFs that contain text. Photos and scans need an OCR provider and were **not part of this check** |
 | Doctor brief, notes, prescriptions, care plans, care tasks, referrals | Works |
 | Diabetes module (glucose, HbA1c, targets) and cancer module (treatment, sessions, side effects) | Works. Follow-ups planned inside these modules **do not create care tasks yet** |
 | Pharmacy: verification and partial dispensing | Works. Sending a question to the prescriber is **not available yet** |
 | Caregiver invitation, scoped view, removal | Works. The patient hands over the code in person: **nothing is sent by email or SMS** |
-| AI: questions on the record, visit preparation, handover draft | Works with a built-in **rule-based stand-in, not a language model**. A Gemini connection exists but **has not been tested here** |
+| AI: questions on the record, visit preparation, handover draft | Works with a built-in **rule-based stand-in, not a language model**. A Gemini connection exists and was **not part of this check** |
 | Reminders | Stored in a queue. **Nothing delivers them yet** |
 | Clinic staff: list of the clinic's patients | **Missing.** Staff work with patients registered in the same visit, or paste a patient identifier |
 | Insurance workspace | Deferred |
@@ -85,6 +85,8 @@ browser, with synthetic data.
 **You need** Docker. To work on the code outside Docker you also need Python 3.10+ (CI uses 3.11) and Node.js 22.
 
 ### Everything in Docker
+
+On Windows, run these in PowerShell: Git Bash can stop the image build with a question about extra privileges.
 
 ```bash
 git clone https://github.com/ymhamdi/ARIADNE.git
@@ -131,8 +133,8 @@ pytest
 npm run typecheck && npm run lint && npm test && npm run build
 ```
 
-The backend tests use SQLite in memory. To run them on PostgreSQL, set `TEST_DATABASE_URL` to an **empty,
-throwaway** database: the tests delete what is in it.
+The backend tests use SQLite in memory. To run them on PostgreSQL, create a **throwaway** database, run
+`alembic upgrade head` on it, and point `TEST_DATABASE_URL` at it. The tests delete everything in it.
 
 ## Demo accounts and a five-minute tour
 
