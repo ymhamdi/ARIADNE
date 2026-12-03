@@ -19,7 +19,7 @@ export function AppShell({ title, children }: AppShellProps) {
   return (
     <div className="flex min-h-screen flex-col bg-[#F5F2EC] text-stone-900 antialiased">
       <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#F5F2EC]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               href="/"
@@ -45,7 +45,7 @@ export function AppShell({ title, children }: AppShellProps) {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {user ? (
               <>
                 <Badge tone="info">

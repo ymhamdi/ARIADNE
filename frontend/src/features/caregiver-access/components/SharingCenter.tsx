@@ -69,7 +69,7 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
         <div className="space-y-8 lg:col-span-7">
           <section aria-labelledby="caregivers-heading" className="space-y-4">
             <h2 id="caregivers-heading" className={`${SECTION_HEADING} border-b border-stone-200/80 pb-3`}>
-              People with access
+              Caregivers with access
             </h2>
 
             {grants.status === "loading" && <LoadingBlock label="Loading who has access…" rows={2} />}
@@ -81,8 +81,8 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
               return (
                 <>
                   {active.length === 0 ? (
-                    <EmptyState icon={<Users />} title="Nobody else has access to your record.">
-                      Invite someone below if you would like help with appointments or care tasks.
+                    <EmptyState icon={<Users />} title="No caregiver has access to your record.">
+                      Invite someone below if you would like help with appointments or care tasks. Your doctors are not listed here: they reach your record through your care team.
                     </EmptyState>
                   ) : (
                     <ul aria-label="Active caregivers" className="space-y-3">

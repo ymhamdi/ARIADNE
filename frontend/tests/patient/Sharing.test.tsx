@@ -54,7 +54,7 @@ describe("<SharingCenter /> — who has access", () => {
         name: "Yes, remove access",
       }),
     );
-    expect(await screen.findByText("Nobody else has access to your record.")).toBeInTheDocument();
+    expect(await screen.findByText("No caregiver has access to your record.")).toBeInTheDocument();
     expect(spy).toHaveBeenCalledWith(PATIENT_ID, expect.any(String));
     expect(within(screen.getByRole("list", { name: "Past caregivers" })).getAllByText("Removed")).toHaveLength(2);
   });
