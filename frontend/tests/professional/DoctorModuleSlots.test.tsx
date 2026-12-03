@@ -187,18 +187,6 @@ describe("AI assistant tab (Member 6)", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("warns that answers are sample data while the AI module does not read patient records", async () => {
-    renderWorkspace({
-      initialTab: "ai",
-      aiAssistant: <p>Synthetic AI slot</p>,
-      aiUsesSampleData: true,
-    });
-
-    expect(await screen.findByText("Sample data only")).toBeInTheDocument();
-    expect(screen.getByText(/Do not use them for this patient/)).toBeInTheDocument();
-    expect(screen.getByText("Synthetic AI slot")).toBeInTheDocument();
-  });
-
   it("keeps the AI out of the overview tab", async () => {
     renderWorkspace({ aiAssistant: <p>Synthetic AI slot</p> });
 

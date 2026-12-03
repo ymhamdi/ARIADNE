@@ -12,13 +12,6 @@ import {
 } from "@/features/doctor-workspace";
 import { useAuth } from "@/lib/auth/auth-context";
 
-/**
- * False while Member 6's AI backend answers from its own synthetic stand-ins. Flip to true once
- * `get_ai_orchestrator` passes the real Patient Core, coordination and condition services
- * (care-coordination AGENT_GUIDE, "Member 6 (AI) integration").
- */
-const AI_READS_PATIENT_RECORDS = false;
-
 export default function DoctorPatientPage() {
   const { patientId } = useParams<{ patientId: string }>();
   const { workspace, getApiContext } = useAuth();
@@ -44,7 +37,6 @@ export default function DoctorPatientPage() {
         api={api}
         coordinationApi={coordinationApi}
         aiAssistant={aiAssistant}
-        aiUsesSampleData={!AI_READS_PATIENT_RECORDS}
       />
     </AppShell>
   );

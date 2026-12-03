@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { AIStatusBadge, Alert, Badge, Button, Card } from "@/components/ui";
+import { AIStatusBadge, Alert, Button, Card } from "@/components/ui";
 import type { ApiClientContext } from "@/lib/api-client/client";
 import { fetchCoordinationFlags, generateConsultationPrep } from "./api";
 import { CitationList } from "./CitationList";
+import { DraftContent } from "./DraftContent";
 import type { AIGenerationDTO, CitationDTO, CoordinationFlagsResponseDTO } from "./types";
 
 interface ConsultationPrepCardProps {
@@ -48,9 +49,6 @@ export function ConsultationPrepCard({
   const suggestedQuestions = Array.isArray(output.suggested_questions)
     ? output.suggested_questions.map(String)
     : [];
-  const medsSummary = Array.isArray(output.medications_summary)
-    ? output.medications_summary.map(String)
-    : [];
 
   return (
     <Card
@@ -73,18 +71,7 @@ export function ConsultationPrepCard({
           <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
             <div className="text-xs font-medium text-amber-800">{prep.draft_banner}</div>
 
-            {medsSummary.length > 0 && (
-              <div>
-                <div className="text-xs font-semibold text-slate-700">Active Medications</div>
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  {medsSummary.map((m, idx) => (
-                    <Badge key={idx} tone="neutral">
-                      {m}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            )}
+            <DraftContent output={output} />
 
             {suggestedQuestions.length > 0 && (
               <div>

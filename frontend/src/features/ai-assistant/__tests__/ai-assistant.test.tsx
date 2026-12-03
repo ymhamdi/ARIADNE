@@ -214,4 +214,55 @@ describe("AI Assistant Frontend Widgets", () => {
     expect(screen.getByText("Follow-up pending verification: Pre-cycle CBC")).toBeInTheDocument();
     expect(screen.getByText("AI Record Assistant Restricted")).toBeInTheDocument();
   });
+
+  it("shows the records behind a handover draft before it can be approved", () => {
+    render(
+      <HandoverDraftPanel
+        patientId="pat-1"
+        initialDraft={{
+          generation_id: "gen-h-2",
+          patient_id: "pat-1",
+          capability_name: "handover_draft",
+          model_provider: "mock",
+          model_name: "waselcare-mock-deterministic-v1",
+          prompt_version: "v1.0.0",
+          ai_status: "draft",
+          is_draft: true,
+          draft_banner: "AI DRAFT — REQUIRES HUMAN REVIEW.",
+          output: {
+            title: "Clinical Handover Draft — Endocrinology",
+            allergies: [
+              { substance: "Latex", reaction: "Rash", severity: "mild", verification_status: "self_reported" },
+            ],
+            medications: [],
+            active_conditions: [
+              {
+                module_type: "diabetes",
+                profile: { diabetes_type: "type_2" },
+                latest_hba1c: { value_percent: 7.2 },
+              },
+              { module_type: "cancer", profile: null },
+            ],
+            open_follow_ups: [
+              { title: "Foot exam", status: "status_unknown", due_at: "2026-11-30T09:00:00Z" },
+            ],
+          },
+          citations: [],
+          created_at: "2026-12-01T10:00:00Z",
+        }}
+      />,
+    );
+
+    const allergies = screen.getByRole("list", { name: "Allergies" });
+    expect(allergies).toHaveTextContent("Latex · Rash · mild");
+    expect(allergies).toHaveTextContent("Self-Reported");
+    expect(screen.getByText("None in the records you can see.")).toBeInTheDocument();
+    const conditions = screen.getByRole("list", { name: "Conditions" });
+    expect(conditions).toHaveTextContent("Diabetes: Type 2 · Latest HbA1c 7.2%");
+    expect(conditions).toHaveTextContent("Oncology");
+    expect(screen.getByRole("list", { name: "Open follow-ups" })).toHaveTextContent(
+      "Foot exam · due 2026-11-30 · status unknown, needs confirmation",
+    );
+    expect(screen.getByRole("button", { name: "Approve Draft" })).toBeInTheDocument();
+  });
 });

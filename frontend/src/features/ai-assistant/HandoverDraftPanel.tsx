@@ -5,6 +5,7 @@ import { AIStatusBadge, Alert, Button, Card } from "@/components/ui";
 import type { ApiClientContext } from "@/lib/api-client/client";
 import { generateHandoverDraft, reviewAIOutput } from "./api";
 import { CitationList } from "./CitationList";
+import { DraftContent } from "./DraftContent";
 import type { AIGenerationDTO, CitationDTO } from "./types";
 
 interface HandoverDraftPanelProps {
@@ -107,6 +108,8 @@ export function HandoverDraftPanel({
             </Alert>
 
             <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+
+            <DraftContent output={outputObj} />
 
             {missingItems.length > 0 && (
               <div className="rounded-md border border-slate-200 bg-white p-3 text-xs text-slate-700">

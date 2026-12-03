@@ -5,6 +5,14 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.ai.adapters.live_services import (
+    LiveCancerAdapter,
+    LiveConditionRegistryAdapter,
+    LiveCoordinationAdapter,
+    LiveDiabetesAdapter,
+    LiveMedicationAdapter,
+    LivePatientCoreAdapter,
+)
 from app.ai.orchestrator.service import AIOrchestratorService
 from app.ai.schemas import (
     AIExplanationDTO,
@@ -26,6 +34,18 @@ from app.core.dependencies import (
 )
 from app.events.bus import EventBusProtocol
 from app.modules.audit.interfaces import AuditServiceProtocol
+from app.modules.cancer.dependencies import get_cancer_service
+from app.modules.cancer.interfaces import CancerServiceProtocol
+from app.modules.condition_registry.dependencies import get_condition_registry_service
+from app.modules.condition_registry.interfaces import ConditionRegistryServiceProtocol
+from app.modules.coordination.dependencies import get_coordination_service
+from app.modules.coordination.interfaces import CoordinationServiceProtocol
+from app.modules.diabetes.dependencies import get_diabetes_service
+from app.modules.diabetes.interfaces import DiabetesServiceProtocol
+from app.modules.medication.dependencies import get_medication_service
+from app.modules.medication.interfaces import MedicationServiceProtocol
+from app.modules.patient_core.dependencies import get_patient_core_service
+from app.modules.patient_core.interfaces import PatientCoreServiceProtocol
 from app.security.interfaces import PolicyEngineProtocol
 from app.shared.schemas import ActorContext
 
@@ -37,13 +57,25 @@ def get_ai_orchestrator(
     policy_engine: PolicyEngineProtocol = Depends(get_policy_engine),
     audit_service: AuditServiceProtocol = Depends(get_audit_service),
     event_bus: EventBusProtocol = Depends(get_event_bus_dep),
+    patient_core: PatientCoreServiceProtocol = Depends(get_patient_core_service),
+    medication: MedicationServiceProtocol = Depends(get_medication_service),
+    coordination: CoordinationServiceProtocol = Depends(get_coordination_service),
+    condition_registry: ConditionRegistryServiceProtocol = Depends(get_condition_registry_service),
+    cancer: CancerServiceProtocol = Depends(get_cancer_service),
+    diabetes: DiabetesServiceProtocol = Depends(get_diabetes_service),
 ) -> AIOrchestratorService:
-    """Dependency constructing the AIOrchestratorService with server-verified services."""
+    """Build the orchestrator on the real module services: no MOCK_ADAPTER reaches the API."""
     return AIOrchestratorService(
         db,
         policy_engine=policy_engine,
         audit_service=audit_service,
         event_bus=event_bus,
+        patient_core=LivePatientCoreAdapter(patient_core),
+        medication_service=LiveMedicationAdapter(medication),
+        coordination_service=LiveCoordinationAdapter(coordination),
+        condition_registry=LiveConditionRegistryAdapter(condition_registry),
+        cancer_service=LiveCancerAdapter(cancer),
+        diabetes_service=LiveDiabetesAdapter(diabetes),
     )
 
 
