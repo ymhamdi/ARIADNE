@@ -7,13 +7,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.config import get_settings
 from app.core.db import get_db
 from app.events.bus import get_event_bus
 from app.main import create_app
 from app.modules.caregivers import models as _caregivers_models  # noqa: F401
 from app.modules.caregivers.events import register_caregivers_event_handlers
-from app.modules.caregivers.router import router as caregivers_router
 from app.modules.organizations.models import (
     CareTeamMembership,
     Organization,
@@ -28,9 +26,8 @@ from app.shared.enums import ActorRole, DataCategory, OrganizationType
 
 @pytest.fixture()
 def cg_client(db_session: Session) -> Generator[TestClient, None, None]:
-    """TestClient with `caregivers_router` mounted alongside the unified app."""
+    """TestClient for the unified app, which mounts the `caregivers` router."""
     app = create_app()
-    app.include_router(caregivers_router, prefix=get_settings().api_v1_prefix)
 
     test_session_factory = sessionmaker(
         bind=db_session.get_bind(),

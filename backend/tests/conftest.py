@@ -15,6 +15,7 @@ from app.events.bus import get_event_bus
 from app.main import create_app
 from app.modules.audit import models as _audit_models  # noqa: F401
 from app.modules.cancer import models as _cancer_models  # noqa: F401
+from app.modules.caregivers import models as _caregivers_models  # noqa: F401
 from app.modules.condition_registry import models as _condition_registry_models  # noqa: F401
 from app.modules.coordination import models as _coordination_models  # noqa: F401
 from app.modules.diabetes import models as _diabetes_models  # noqa: F401

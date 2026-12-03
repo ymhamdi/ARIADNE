@@ -12,6 +12,7 @@ from app.core.db import Base
 from app.ai import models as ai_models  # noqa: F401
 from app.modules.audit import models as audit_models  # noqa: F401
 from app.modules.cancer import models as cancer_models  # noqa: F401
+from app.modules.caregivers import models as caregivers_models  # noqa: F401
 from app.modules.condition_registry import models as condition_registry_models  # noqa: F401
 from app.modules.coordination import models as coordination_models  # noqa: F401
 from app.modules.diabetes import models as diabetes_models  # noqa: F401
