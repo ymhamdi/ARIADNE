@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { ChevronDown, Mail, Users } from "lucide-react";
 import { Alert, Button } from "@/components/ui";
 import {
@@ -20,7 +20,7 @@ import { describeActions } from "@/features/caregiver-access/permissions";
 import { useSharing } from "@/features/caregiver-access/hooks";
 import { GrantCard } from "@/features/caregiver-access/components/GrantCard";
 import { InviteCaregiverForm } from "@/features/caregiver-access/components/InviteCaregiverForm";
-import type { AccessEventDTO } from "@/features/caregiver-access/types";
+import type { AccessEventDTO, CaregiverInvitationDTO } from "@/features/caregiver-access/types";
 
 export interface SharingCenterProps {
   patientId: string;
@@ -45,7 +45,17 @@ function describeEvent(e: AccessEventDTO): string {
 }
 
 export function SharingCenter({ patientId, api }: SharingCenterProps) {
-  const { grants, history, invitations, retryGrants, retryHistory, revoke, invite } = useSharing(api, patientId);
+  const {
+    grants,
+    history,
+    invitations,
+    retryGrants,
+    retryHistory,
+    retryInvitations,
+    revoke,
+    invite,
+    cancelInvitation,
+  } = useSharing(api, patientId);
 
   return (
     <div className="space-y-8">
@@ -106,24 +116,15 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
             })()}
           </section>
 
-          {invitations.length > 0 && (
+          {invitations.status === "error" && <ErrorBlock error={invitations.error} onRetry={retryInvitations} />}
+          {invitations.status === "ready" && invitations.data.length > 0 && (
             <section aria-labelledby="invitations-heading" className="space-y-3">
               <h2 id="invitations-heading" className="text-sm font-semibold text-stone-700">
-                Invitations created just now
+                Waiting to be accepted
               </h2>
               <ul className="space-y-2">
-                {invitations.map((inv) => (
-                  <li key={inv.id} className="flex items-start gap-3 rounded-lg border border-dashed border-stone-300 bg-white/70 px-4 py-3 text-sm">
-                    <Mail aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-stone-400" />
-                    <div>
-                      <p className="font-medium text-stone-900">{inv.invited_contact}</p>
-                      <p className="text-xs text-stone-500">
-                        Waiting for them to accept ·{" "}
-                        {inv.valid_until && `access until ${formatDateOnly(inv.valid_until)} · `}
-                        {describeActions(inv.requested_actions).join(", ")}
-                      </p>
-                    </div>
-                  </li>
+                {invitations.data.map((inv) => (
+                  <PendingInvitation key={inv.id} invitation={inv} onCancel={cancelInvitation} />
                 ))}
               </ul>
             </section>
@@ -165,6 +166,56 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
         </aside>
       </div>
     </div>
+  );
+}
+
+function PendingInvitation({
+  invitation,
+  onCancel,
+}: {
+  invitation: CaregiverInvitationDTO;
+  onCancel: (invitationId: string) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleCancel() {
+    setBusy(true);
+    setError(null);
+    try {
+      await onCancel(invitation.id);
+    } catch (err) {
+      setError(describeApiError(err).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <li className="flex items-start gap-3 rounded-lg border border-dashed border-stone-300 bg-white/70 px-4 py-3 text-sm">
+      <Mail aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-stone-400" />
+      <div className="min-w-0 grow">
+        <p className="break-words font-medium text-stone-900">{invitation.invited_contact}</p>
+        <p className="text-xs text-stone-500">
+          Code works until {formatDateOnly(invitation.expires_at)} ·{" "}
+          {invitation.valid_until && `access until ${formatDateOnly(invitation.valid_until)} · `}
+          {describeActions(invitation.requested_actions).join(", ")}
+        </p>
+        {error && (
+          <p role="alert" className="mt-1 text-xs text-rose-700">
+            {error}
+          </p>
+        )}
+      </div>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={busy}
+        aria-label={`Cancel the invitation for ${invitation.invited_contact}`}
+        onClick={handleCancel}
+      >
+        {busy ? "Cancelling…" : "Cancel"}
+      </Button>
+    </li>
   );
 }
 

@@ -9,7 +9,7 @@ import { CAREGIVER_ACTIONS } from "@/features/caregiver-access/permissions";
 import type {
   AccessEventDTO,
   AccessGrantDTO,
-  CaregiverInvitationCreatedDTO,
+  CaregiverInvitationDTO,
   CaregiverPatientLinkDTO,
 } from "@/features/caregiver-access/types";
 
@@ -117,6 +117,7 @@ export function createMockSharingApi(options: MockSharingOptions = {}): SharingA
   const now = options.now ?? (() => new Date());
   const grants = (options.grants ?? buildSyntheticGrants(now())).map((g) => ({ ...g }));
   const history = options.history ?? buildSyntheticAccessHistory(now());
+  const invitations: CaregiverInvitationDTO[] = [];
   let counter = 0;
 
   function assertPatient(patientId: string) {
@@ -150,7 +151,7 @@ export function createMockSharingApi(options: MockSharingOptions = {}): SharingA
         throw new WaselCareApiError(422, "VALIDATION_ERROR", "The end date must be in the future.");
       }
       counter += 1;
-      const invitation: CaregiverInvitationCreatedDTO["invitation"] = {
+      const invitation: CaregiverInvitationDTO = {
         id: `00000000-0000-4000-8000-00000000b1${counter.toString(16).padStart(2, "0")}`,
         patient_id: patientId,
         invited_contact: body.invited_contact.trim(),
@@ -161,7 +162,19 @@ export function createMockSharingApi(options: MockSharingOptions = {}): SharingA
         status: "pending",
         created_at: now().toISOString(),
       };
-      return { invitation, invitation_token: `${SYNTHETIC_INVITATION_CODE}-${counter}` };
+      invitations.unshift(invitation);
+      return { invitation: { ...invitation }, invitation_token: `${SYNTHETIC_INVITATION_CODE}-${counter}` };
+    },
+    async listPendingInvitations(patientId) {
+      assertPatient(patientId);
+      return invitations.filter((i) => i.status === "pending").map((i) => ({ ...i }));
+    },
+    async cancelInvitation(patientId, invitationId) {
+      assertPatient(patientId);
+      const invitation = invitations.find((i) => i.id === invitationId);
+      if (!invitation) throw new WaselCareApiError(404, "RESOURCE_NOT_FOUND", "MOCK_ADAPTER: invitation not found.");
+      invitation.status = "revoked";
+      return { ...invitation };
     },
     async listAccessHistory(patientId, limit = 20) {
       assertPatient(patientId);

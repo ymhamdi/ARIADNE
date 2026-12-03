@@ -69,4 +69,4 @@ See [consent-and-permissions.md](../../security/consent-and-permissions.md).
 | Invitations, acceptance, delegated summary (`app/modules/caregivers/`) | Implemented, tested | Member 2. Mounted in `api/v1/router.py`; tables in migration `0006_caregivers`. The one-time code is returned once by `POST /patients/{id}/caregivers/invitations` and only its hash is stored. |
 | `GET /caregivers/patients` | Implemented, tested | Added by Member 4 during integration. `caregiver` role only; lists people whose grant is active now, by initials. Revoked and expired access drops out. |
 | Sharing page and caregiver portal UI | Implemented, tested | Member 3. The patient sees the code once and hands it over in person: **nothing is sent by email or SMS**. The caregiver enters it on the caregiver home page. |
-| List of pending invitations | Not started | No endpoint lists them, so the Sharing page shows only those created in the current visit. |
+| Pending invitations on the Sharing page | Implemented, tested | Listed from `GET /patients/{id}/caregivers/invitations?status=pending`; the patient can withdraw a code before it is used. |

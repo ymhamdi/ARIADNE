@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { WaselCareApiError } from "@/lib/api-client/client";
 import { SYNTHETIC_PATIENT_IDS } from "@/features/patient-dashboard";
@@ -105,7 +105,24 @@ describe("<SharingCenter /> — inviting", () => {
     expect(days).toBeGreaterThan(6.9);
     expect(days).toBeLessThan(7.1);
     expect(screen.getByText("helper@example.org")).toBeInTheDocument();
-    expect(screen.getByText(/Waiting for them to accept/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Waiting to be accepted" })).toBeInTheDocument();
+  });
+
+  it("lists invitations from earlier visits and withdraws one", async () => {
+    const api = mockApi();
+    const { invitation } = await api.inviteCaregiver(PATIENT_ID, {
+      invited_contact: "wrong.person@example.org",
+      requested_actions: ["view_appointments"],
+      requested_categories: ["appointments"],
+      valid_until: "2026-12-08T10:00:00.000Z",
+    });
+    const spy = vi.spyOn(api, "cancelInvitation");
+    await renderPage(api);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Cancel the invitation for wrong.person@example.org" }),
+    );
+    await waitFor(() => expect(screen.queryByText("wrong.person@example.org")).not.toBeInTheDocument());
+    expect(spy).toHaveBeenCalledWith(PATIENT_ID, invitation.id);
   });
 
   it("shows the one-time code to hand over, and hides it when the next invitation starts", async () => {

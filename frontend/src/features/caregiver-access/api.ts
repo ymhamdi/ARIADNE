@@ -6,6 +6,8 @@
  * - DELETE /patients/{id}/access-grants/{grant_id}   Member 1, implemented on dev
  * - GET    /patients/{id}/access-history             Member 1 (audit), implemented on dev
  * - POST   /patients/{id}/caregivers/invitations     Member 2; returns the one-time code once
+ * - GET    /patients/{id}/caregivers/invitations     Member 2; pending ones, without their code
+ * - DELETE /patients/{id}/caregivers/invitations/{invitation_id}   Member 2; withdraws a code
  *
  * Caregiver side (`CaregiverPortalApi`):
  * - GET    /caregivers/patients                      people whose access is active now
@@ -19,6 +21,7 @@ import type {
   AccessGrantDTO,
   CaregiverInvitationCreate,
   CaregiverInvitationCreatedDTO,
+  CaregiverInvitationDTO,
   CaregiverPatientLinkDTO,
   CaregiverPatientLinkResponse,
 } from "@/features/caregiver-access/types";
@@ -28,6 +31,8 @@ export interface SharingApi {
   listGrants(patientId: string): Promise<AccessGrantDTO[]>;
   revokeGrant(patientId: string, grantId: string): Promise<AccessGrantDTO>;
   inviteCaregiver(patientId: string, body: CaregiverInvitationCreate): Promise<CaregiverInvitationCreatedDTO>;
+  listPendingInvitations(patientId: string): Promise<CaregiverInvitationDTO[]>;
+  cancelInvitation(patientId: string, invitationId: string): Promise<CaregiverInvitationDTO>;
   listAccessHistory(patientId: string, limit?: number): Promise<AccessEventDTO[]>;
 }
 
@@ -54,6 +59,20 @@ export function createLiveSharingApi(ctx: ApiClientContext): SharingApi {
       return apiRequest<CaregiverInvitationCreatedDTO>(
         patientPath(patientId, "caregivers/invitations"),
         { method: "POST", body: JSON.stringify(body) },
+        ctx,
+      );
+    },
+    listPendingInvitations(patientId) {
+      return apiRequest<CaregiverInvitationDTO[]>(
+        `${patientPath(patientId, "caregivers/invitations")}?status=pending`,
+        { method: "GET" },
+        ctx,
+      );
+    },
+    cancelInvitation(patientId, invitationId) {
+      return apiRequest<CaregiverInvitationDTO>(
+        `${patientPath(patientId, "caregivers/invitations")}/${encodeURIComponent(invitationId)}`,
+        { method: "DELETE" },
         ctx,
       );
     },
