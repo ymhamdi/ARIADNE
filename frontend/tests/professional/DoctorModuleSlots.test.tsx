@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 describe("Doctor brief condition slots (Member 1's <ConditionSlotPanel />)", () => {
-  it("keeps the neutral slot for a module without a widget, next to one that has it", async () => {
+  it("renders Member 5's and Member 7's panels side by side for a patient with both records", async () => {
     const api = createMockDoctorWorkspaceApi({ now: () => NOW });
     const brief = buildSyntheticBriefs(NOW)[patientA];
     const oncology = {
@@ -55,9 +55,16 @@ describe("Doctor brief condition slots (Member 1's <ConditionSlotPanel />)", () 
     renderWorkspace({ api });
 
     const records = await screen.findByRole("region", { name: "Condition records" });
-    expect(within(records).getByText("Oncology Care Module")).toBeInTheDocument();
-    expect(within(records).getAllByText("Module slot ready")).toHaveLength(1);
+    expect(within(records).getByText("Oncology care")).toBeInTheDocument();
     expect(within(records).getByText("Diabetes care")).toBeInTheDocument();
+    expect(within(records).queryByText("Module slot ready")).not.toBeInTheDocument();
+  });
+
+  it("falls back to the neutral slot for a module without a registered widget", async () => {
+    renderWorkspace({ conditionRenderers: {} });
+
+    expect(await screen.findByText("Diabetes Care Module")).toBeInTheDocument();
+    expect(screen.getByText("Module slot ready")).toBeInTheDocument();
   });
 
   it("hands a registered module widget the clinician view of that record", async () => {

@@ -57,7 +57,7 @@ describe("Professional pages after a full page load", () => {
       </AuthProvider>,
     );
 
-    expect(await screen.findByText(`Role: ${role} · Synthetic Org`)).toBeInTheDocument();
+    expect(await screen.findByText(`${role} · Synthetic Org`)).toBeInTheDocument();
     await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
     for (const [, init] of fetchSpy.mock.calls) {
       const headers = init?.headers as Headers;

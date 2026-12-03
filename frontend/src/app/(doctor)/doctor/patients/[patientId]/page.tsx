@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { AIAssistantSlot } from "@/features/ai-assistant";
-import { CancerCasePanel } from "@/features/cancer";
-import { DiabetesCasePanel } from "@/features/diabetes";
 import {
   DoctorPatientWorkspace,
   USE_MOCKS,
@@ -45,10 +43,6 @@ export default function DoctorPatientPage() {
         patientId={patientId}
         api={api}
         coordinationApi={coordinationApi}
-        conditionRenderers={{
-          cancer: CancerCasePanel,
-          diabetes: DiabetesCasePanel,
-        }}
         aiAssistant={aiAssistant}
         aiUsesSampleData={!AI_READS_PATIENT_RECORDS}
       />
