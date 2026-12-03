@@ -7,6 +7,7 @@ from app.modules.medication.schemas import (
     DispenseEventCreate,
     DispenseEventDTO,
     MedicationStatementDTO,
+    PharmacyDispenseRecordDTO,
     PharmacyPrescriptionDTO,
     PrescriptionCreate,
     PrescriptionCreatedDTO,
@@ -46,3 +47,12 @@ class MedicationServiceProtocol(Protocol):
 
     def list_active_medications(self, patient_id: UUID) -> list[MedicationStatementDTO]:
         """Return active longitudinal `MedicationStatement` records for a patient."""
+
+    def list_dispense_events_for_pharmacy(
+        self,
+        pharmacy_org_id: UUID,
+        *,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> tuple[list[PharmacyDispenseRecordDTO], int]:
+        """List pharmacy-recorded dispense events (initials only, newest first) + total."""

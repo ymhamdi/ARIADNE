@@ -4,7 +4,7 @@ import hmac
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
@@ -27,6 +27,7 @@ from app.modules.medication.schemas import (
     MedicationCaseLinkDTO,
     MedicationStatementCreate,
     MedicationStatementDTO,
+    PharmacyDispenseRecordDTO,
     PharmacyPrescriptionDTO,
     PharmacyPrescriptionLineDTO,
     PrescriptionCreate,
@@ -276,6 +277,58 @@ class MedicationService:
     def list_active_medications(self, patient_id: UUID) -> list[MedicationStatementDTO]:
         """Return active longitudinal `MedicationStatement` records for a patient."""
         return self.list_medications(patient_id, status="active")
+
+    def list_dispense_events_for_pharmacy(
+        self,
+        pharmacy_org_id: UUID,
+        *,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> tuple[list[PharmacyDispenseRecordDTO], int]:
+        """List pharmacy-recorded dispense events newest-first using initials only."""
+        total_stmt = (
+            select(func.count())
+            .select_from(DispenseEvent)
+            .where(DispenseEvent.pharmacy_org_id == pharmacy_org_id)
+        )
+        total = int(self._db.execute(total_stmt).scalar_one() or 0)
+
+        stmt = (
+            select(DispenseEvent, PrescriptionLine, Prescription)
+            .join(PrescriptionLine, PrescriptionLine.id == DispenseEvent.prescription_line_id)
+            .join(Prescription, Prescription.id == PrescriptionLine.prescription_id)
+            .where(DispenseEvent.pharmacy_org_id == pharmacy_org_id)
+            .order_by(DispenseEvent.dispensed_at.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        rows = self._db.execute(stmt).all()
+        initials_cache: dict[UUID, str] = {}
+        items: list[PharmacyDispenseRecordDTO] = []
+        for ev, line, rx in rows:
+            if rx.patient_id not in initials_cache:
+                resolved = (
+                    self._patient_core.get_patient_initials(rx.patient_id)
+                    if self._patient_core is not None
+                    else None
+                )
+                initials_cache[rx.patient_id] = resolved or "P."
+            remaining = max(0, line.prescribed_quantity - line.dispensed_quantity_total)
+            items.append(
+                PharmacyDispenseRecordDTO(
+                    dispense_id=ev.id,
+                    prescription_id=rx.id,
+                    dispensed_at=ev.dispensed_at,
+                    drug_name=line.drug_name,
+                    dose_text=line.dose_text,
+                    quantity_dispensed=ev.dispensed_quantity,
+                    remaining_quantity=remaining,
+                    dispense_type=ev.dispense_type,
+                    dispensed_by_user_id=ev.pharmacist_user_id,
+                    patient_reference=initials_cache[rx.patient_id],
+                )
+            )
+        return items, total
 
     def get_medication_patient_id(self, medication_id: UUID) -> UUID:
         """Return owning `patient_id` for a `MedicationStatement` or raise 404."""

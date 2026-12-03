@@ -18,11 +18,9 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
 
-from app.core.db import Base, get_db
+from app.core.db import Base, create_sqlite_test_engine, get_db
 from app.events.bus import InProcessEventBus, get_event_bus
 from app.events.schemas import DomainEvent
 from app.main import create_app
@@ -38,6 +36,7 @@ from app.modules.organizations.schemas import (
     OrganizationMembershipCreate,
 )
 from app.modules.organizations.service import OrganizationService
+from app.modules.patient_core.events import register_patient_core_event_handlers
 from app.security.policy import PolicyEngine
 from app.shared.enums import (
     AccessPurpose,
@@ -114,12 +113,7 @@ class World:
 
 @pytest.fixture()
 def db_session() -> Generator[Session, None, None]:
-    engine = create_engine(
-        "sqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-        execution_options={"schema_translate_map": SCHEMA_MAP},
-    )
+    engine = create_sqlite_test_engine()
     Base.metadata.create_all(bind=engine)
     session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)()
     try:
@@ -158,6 +152,16 @@ def client(
     app.dependency_overrides[get_condition_registry] = lambda: registry
     app.dependency_overrides[get_patient_core] = lambda: patient_core
     with TestClient(app) as test_client:
+        get_event_bus().clear()
+        register_patient_core_event_handlers(
+            get_event_bus(),
+            session_factory=sessionmaker(
+                bind=db_session.get_bind(),
+                autoflush=False,
+                autocommit=False,
+                expire_on_commit=False,
+            ),
+        )
         yield test_client
     app.dependency_overrides.clear()
     get_event_bus().clear()

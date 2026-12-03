@@ -11,12 +11,10 @@ from uuid import UUID
 import pytest
 from fastapi import Depends
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
 
 from app.api.v1.router import bind_request_event_session
-from app.core.db import Base, get_db
+from app.core.db import Base, create_sqlite_test_engine, get_db
 from app.events.bus import InProcessEventBus, get_event_bus
 from app.events.schemas import DomainEvent
 from app.main import create_app
@@ -117,12 +115,7 @@ class World:
 
 @pytest.fixture()
 def db_session() -> Generator[Session, None, None]:
-    engine = create_engine(
-        "sqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-        execution_options={"schema_translate_map": SCHEMA_MAP},
-    )
+    engine = create_sqlite_test_engine()
     Base.metadata.create_all(bind=engine)
     TestingSessionLocal = sessionmaker(
         bind=engine,

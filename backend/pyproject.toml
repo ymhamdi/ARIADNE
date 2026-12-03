@@ -38,7 +38,9 @@ dev = [
 pythonpath = ["."]
 testpaths = [
     "tests",
+    "app/modules/cancer/tests",
     "app/modules/coordination/tests",
+    "app/modules/diabetes/tests",
     "app/modules/workspaces/tests",
     "app/ai/evaluation",
 ]

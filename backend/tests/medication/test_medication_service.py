@@ -264,7 +264,11 @@ def test_fact_confirmed_promotes_medication_idempotently(
     med_client: TestClient,
     db_session: Session,
 ) -> None:
-    patient_user = create_user(db_session, email="med.fact@waselcare.test", display_name="Fact User")
+    patient_user = create_user(
+        db_session,
+        email="med.fact@waselcare.test",
+        display_name="Fact User",
+    )
     p_headers = make_headers(user_id=patient_user.id, role=ActorRole.PATIENT)
     p_resp = med_client.post(
         "/api/v1/patients",

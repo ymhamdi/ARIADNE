@@ -18,14 +18,16 @@ from app.modules.coordination.dependencies import (
     get_patient_core_service,
 )
 from app.modules.coordination.service import CoordinationService
+from app.modules.medication.dependencies import get_medication_service
+from app.modules.medication.interfaces import MedicationServiceProtocol
 from app.modules.organizations.interfaces import OrganizationServiceProtocol
 from app.modules.patient_core.interfaces import PatientCoreServiceProtocol
 from app.modules.workspaces.adapters import (
     CareTeamDirectoryAdapter,
     ConditionRegistryAdapter,
+    MedicationAdapter,
     PatientCoreDirectoryAdapter,
 )
-from app.modules.workspaces.mocks import get_mock_medication
 from app.modules.workspaces.ports import (
     CareTeamDirectoryPort,
     ConditionRegistryPort,
@@ -43,9 +45,11 @@ def get_patient_directory(
     return PatientCoreDirectoryAdapter(service)
 
 
-def get_medication() -> MedicationPort:
-    """MOCK_ADAPTER until Member 2's `MedicationService` is merged."""
-    return get_mock_medication()
+def get_medication(
+    service: MedicationServiceProtocol = Depends(get_medication_service),
+) -> MedicationPort:
+    """Member 2's real MedicationService (active medications + pharmacy dispense log)."""
+    return MedicationAdapter(service)
 
 
 def get_condition_registry(

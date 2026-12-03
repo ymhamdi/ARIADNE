@@ -171,3 +171,18 @@ class MedicationReviewFlagDTO(BaseDTO):
     reviewed_by_user_id: UUID | None = None
     source_type: str
     created_at: datetime
+
+
+class PharmacyDispenseRecordDTO(BaseDTO):
+    """Least-privilege pharmacy dispense history row (initials only)."""
+
+    dispense_id: UUID
+    prescription_id: UUID
+    dispensed_at: datetime
+    drug_name: str
+    dose_text: str | None = None
+    quantity_dispensed: int
+    remaining_quantity: int
+    dispense_type: str
+    dispensed_by_user_id: UUID
+    patient_reference: str

@@ -3,8 +3,9 @@
 from collections.abc import Generator
 from functools import lru_cache
 
-from sqlalchemy import Engine, MetaData, create_engine, text
+from sqlalchemy import Engine, MetaData, create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from app.core.config import get_settings
 
@@ -58,4 +59,35 @@ def get_db() -> Generator[Session, None, None]:
 def check_database_health(db: Session) -> bool:
     """Execute a minimal DB health query."""
     db.execute(text("SELECT 1"))
+    return True
+
+
+SQLITE_SCHEMA_TRANSLATE_MAP: dict[str, str | None] = {
+    "iam": None,
+    "audit": None,
+    "patient_core": None,
+    "documents": None,
+    "medication": None,
+    "caregivers": None,
+    "coordination": None,
+    "condition_registry": None,
+    "ai_assistant": None,
+}
+
+
+def create_sqlite_test_engine() -> Engine:
+    """Create an in-memory SQLite test engine isolating colliding schemas via ATTACH."""
+    engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+        execution_options={"schema_translate_map": SQLITE_SCHEMA_TRANSLATE_MAP},
+    )
+
+    @event.listens_for(engine, "connect")
+    def _attach_schemas(dbapi_conn: object, _record: object) -> None:
+        dbapi_conn.execute("ATTACH DATABASE ':memory:' AS cancer")  # type: ignore[attr-defined]
+        dbapi_conn.execute("ATTACH DATABASE ':memory:' AS diabetes")  # type: ignore[attr-defined]
+
+    return engine
     return True

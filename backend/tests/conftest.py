@@ -8,16 +8,18 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
 
 from app.ai import models as _ai_models  # noqa: F401
-from app.core.db import Base, get_db
+from app.core.db import Base, create_sqlite_test_engine, get_db
 from app.events.bus import get_event_bus
 from app.main import create_app
 from app.modules.audit import models as _audit_models  # noqa: F401
+from app.modules.cancer import models as _cancer_models  # noqa: F401
 from app.modules.condition_registry import models as _condition_registry_models  # noqa: F401
 from app.modules.coordination import models as _coordination_models  # noqa: F401
+from app.modules.diabetes import models as _diabetes_models  # noqa: F401
 from app.modules.documents import models as _documents_models  # noqa: F401
+from app.modules.medication import models as _medication_models  # noqa: F401
 from app.modules.organizations import models as _org_models  # noqa: F401
 from app.modules.organizations.models import Organization, OrganizationMembership
 from app.modules.patient_core import models as _patient_core_models  # noqa: F401
@@ -47,12 +49,7 @@ def db_session() -> Generator[Session, None, None]:
     if test_db_url:
         engine = create_engine(test_db_url, pool_pre_ping=True)
     else:
-        engine = create_engine(
-            "sqlite:///:memory:",
-            connect_args={"check_same_thread": False},
-            poolclass=StaticPool,
-            execution_options={"schema_translate_map": SCHEMA_MAP},
-        )
+        engine = create_sqlite_test_engine()
     Base.metadata.create_all(bind=engine)
     TestingSessionLocal = sessionmaker(
         bind=engine,

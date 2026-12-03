@@ -8,12 +8,15 @@ see; each call here asks Member 2 for exactly one category so nothing else is lo
 from uuid import UUID
 
 from app.modules.condition_registry.interfaces import ConditionRegistryServiceProtocol
+from app.modules.medication.interfaces import MedicationServiceProtocol
 from app.modules.organizations.interfaces import OrganizationServiceProtocol
 from app.modules.patient_core.interfaces import PatientCoreServiceProtocol
 from app.modules.workspaces.ports import (
     AllergyRef,
     CareTeamLinkRef,
     ConditionCaseRef,
+    DispenseRecordRef,
+    MedicationRef,
     PatientProfileRef,
     TimelineItemRef,
 )
@@ -134,3 +137,54 @@ class CareTeamDirectoryAdapter:
                     since=grant.valid_from,
                 )
         return list(by_patient.values())
+
+
+class MedicationAdapter:
+    """Real adapter backed by Member 2's `MedicationServiceProtocol`."""
+
+    is_mock_adapter = False
+
+    def __init__(self, service: MedicationServiceProtocol) -> None:
+        self._service = service
+
+    def list_active_medications(self, patient_id: UUID) -> list[MedicationRef]:
+        return [
+            MedicationRef(
+                medication_id=med.id,
+                name=med.drug_name,
+                dose_text=med.dose_text,
+                verification_status=med.provenance.verification_status,
+            )
+            for med in self._service.list_active_medications(patient_id)
+        ]
+
+    def list_dispense_events_for_pharmacy(
+        self,
+        pharmacy_org_id: UUID,
+        *,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[DispenseRecordRef], int]:
+        records, total = self._service.list_dispense_events_for_pharmacy(
+            pharmacy_org_id,
+            limit=limit,
+            offset=offset,
+        )
+        return (
+            [
+                DispenseRecordRef(
+                    dispense_id=rec.dispense_id,
+                    prescription_id=rec.prescription_id,
+                    dispensed_at=rec.dispensed_at,
+                    drug_name=rec.drug_name,
+                    dose_text=rec.dose_text,
+                    quantity_dispensed=rec.quantity_dispensed,
+                    remaining_quantity=rec.remaining_quantity,
+                    dispense_type=rec.dispense_type,
+                    dispensed_by_user_id=rec.dispensed_by_user_id,
+                    patient_reference=rec.patient_reference,
+                )
+                for rec in records
+            ],
+            total,
+        )
