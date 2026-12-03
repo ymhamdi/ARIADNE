@@ -28,8 +28,8 @@ function ageFrom(dateOfBirth: string | null, now: Date): number | null {
 export interface PatientBriefProps {
   brief: DoctorPatientBriefDTO;
   /**
-   * Renders one condition panel. Member 1's `<ConditionModulesSlot />` will provide this; until
-   * then the brief shows a neutral placeholder card per case.
+   * Renders one condition panel. The doctor workspace passes Member 1's `<ConditionSlotPanel />`;
+   * without it (e.g. a standalone brief) the brief shows a neutral placeholder card per case.
    */
   renderConditionSlot?: (props: ConditionSlotProps) => React.ReactNode;
   now?: Date;

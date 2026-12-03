@@ -72,25 +72,19 @@ Branch `feat/m4-youssef-workspaces-bff` (2026-12-02, stacked on `feat/m4-youssef
 | `GET /workspaces/doctor/patients` (roster) | Implemented, tested | Every directory link is re-checked against the live PolicyEngine (revoked/stale links drop out); per-patient audit row; patients with `status_unknown` follow-ups sorted first. |
 | `GET /workspaces/doctor/patients/{id}/brief` | Implemented, tested | Clinician-only role gate, then `PolicyEngine.authorize` for the relationship. Each section is loaded only if its `DataCategory` is allowed; otherwise `null` + listed in `withheld_sections`. Out-of-scope condition cases are dropped silently (never reveal a diagnosis). |
 | Mock labelling | Implemented, tested | `mock_sections` lists every section served by a MOCK_ADAPTER so the UI can badge it. |
-| Upstream services | **MOCK_ADAPTER** | Patient Core + Medication (Member 2), Condition Registry + care-team directory (Member 1). Care tasks and appointments use the real `coordination` module. |
+| Upstream services | Real, except medication | On `dev`: Patient Core (Member 2, `PatientCoreDirectoryAdapter`), Condition Registry and care-team directory (Member 1, `ConditionRegistryAdapter` / `CareTeamDirectoryAdapter`, wired by Member 1), care tasks and appointments (`coordination`). **Medication stays a MOCK_ADAPTER** until Member 2 ships `medication`; the brief lists it in `mock_sections`. |
 | Tests | `pytest app/modules/workspaces/tests` → **17 passed** | Assigned 200 / unassigned 403 / pharmacist, clinic staff, patient 403 / revoked share 403 / scope filtering / audit. |
 | Clinic BFF | Not started | Clinic screens call Member 2 (`POST /patients`) and Member 1 (`POST /patients/{id}/care-team`) directly. |
-| Doctor portal (`/doctor/dashboard`, `/doctor/patients/[patientId]`) | Implemented, tested against MOCK_ADAPTERs (branch `feat/m4-youssef-doctor-workspace`) | Roster; brief with "Not shared with you" notice, provenance badges and `ConditionSlotProps` slot (placeholder card until Member 1's `<ConditionModulesSlot />`); care-task board + form; note editor (no auto-save, explicit sign confirmation, locks after signing); prescription builder (per-line validation, prescriber confirmation, non-blocking recorded-allergy reminder, verification code shown once). `vitest` 10 tests in `tests/professional/DoctorWorkspace.test.tsx`; `next build` OK. Not yet run against a live backend. |
+| Doctor portal (`/doctor/dashboard`, `/doctor/patients/[patientId]`) | Implemented, tested against MOCK_ADAPTERs (branch `feat/m4-youssef-doctor-workspace`) | Roster; brief with "Not shared with you" notice, provenance badges and condition records rendered through Member 1's `<ConditionSlotPanel />` (branch `feat/m4-youssef-doctor-module-slots`; modules register clinician widgets in `CLINICIAN_CONDITION_RENDERERS`); care-task board + form; note editor (no auto-save, explicit sign confirmation, locks after signing); prescription builder (per-line validation, prescriber confirmation, non-blocking recorded-allergy reminder, verification code shown once). `vitest` 10 tests in `tests/professional/DoctorWorkspace.test.tsx`; `next build` OK. Not yet run against a live backend. |
 | Note / prescription writes | Notes aligned with Member 2; prescriptions pending | Encounter and note types match Member 2's `patient_core` (branch `PatientCoreBackend`, 2026-12-02): `POST /patients/{id}/encounters`, `POST /encounters/{id}/notes` with `signature_status: "signed"`. Prescriptions (`POST /patients/{id}/prescriptions`) still follow the data dictionary until Member 2 ships `medication`. |
-| AI consultation prep slot | Placeholder | Card reserved for Member 6's `<ClinicianAISlot />`. |
-| Clinic portal | Not started in this branch | See `feat/m4-youssef-clinic-workspace`. |
+| AI assistant tab | Wired, tested with a stubbed network (branch `feat/m4-youssef-doctor-module-slots`) | The patient page passes Member 6's `<AIAssistantSlot viewerRole={active role} />` into a separate "AI assistant" tab (Q&A, consultation prep, handover draft with review). Nothing calls the AI until the doctor clicks; with `NEXT_PUBLIC_USE_MOCKS=true` the tab says it is not connected (the AI module has no mock adapter). On `dev` Member 6's orchestrator still answers from its own synthetic stand-ins (Patient Core, coordination, conditions, medication), so the page sets `AI_READS_PATIENT_RECORDS = false` and the tab shows a **"Sample data only"** warning; flip it once real services are passed to `get_ai_orchestrator` (care-coordination guide, "Member 6 (AI) integration"). `vitest` 6 tests in `tests/professional/DoctorModuleSlots.test.tsx`. |
+| Clinic portal | Implemented | See the clinic section below. |
 
-### Contract change proposal (Member 1)
-Add to `OrganizationServiceProtocol`:
-```python
-def list_clinician_patients(self, clinician_user_id: UUID, organization_id: UUID) -> list[CareTeamLinkRef]:
-    """Patients with an active CareTeamMembership for this clinician in this org,
-    plus patients with an active clinician_share / organization_share grant to them."""
-```
-The roster cannot be built without it (cross-module reads of `iam.*` are forbidden); `workspaces/mocks.py::MockCareTeamDirectory` stands in until then.
+### Contract change proposal (Member 1) — done
+`list_clinician_patients` is implemented by Member 1 (`OrganizationService.list_clinician_patients` + `ConsentService.list_clinician_share_grants`, combined in `workspaces/adapters.py::CareTeamDirectoryAdapter`). `MockCareTeamDirectory` remains for unit tests only.
 
-### Hand-off (Member 1)
-Mount `app.modules.workspaces.router` in `app/api/v1/router.py` (one line, after the coordination router).
+### Hand-off (Member 1) — done
+`app.modules.workspaces.router` is mounted in `app/api/v1/router.py` on `dev`.
 
 ### Clinic portal (`/clinic/dashboard`) — branch `feat/m4-youssef-clinic-workspace`
 
