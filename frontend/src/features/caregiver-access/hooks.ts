@@ -63,7 +63,7 @@ function useLoadable<T>(load: () => Promise<T>) {
   return { state, setState, retry };
 }
 
-/** Patient side: caregiver grants, invitations created in this session, and recent access. */
+/** Patient side: caregiver grants, invitations waiting to be accepted, and recent access. */
 export function useSharing(api: SharingApi, patientId: string) {
   const loadGrants = useCallback(
     async () => (await api.listGrants(patientId)).filter((g) => g.grant_type === "caregiver_delegation"),
@@ -72,9 +72,10 @@ export function useSharing(api: SharingApi, patientId: string) {
   const loadHistory = useCallback(() => api.listAccessHistory(patientId, 20), [api, patientId]);
   const grants = useLoadable<AccessGrantDTO[]>(loadGrants);
   const history = useLoadable<AccessEventDTO[]>(loadHistory);
-  /** No endpoint lists pending invitations yet, so only those created now are shown. */
-  const [invitations, setInvitations] = useState<CaregiverInvitationDTO[]>([]);
+  const loadInvitations = useCallback(() => api.listPendingInvitations(patientId), [api, patientId]);
+  const invitations = useLoadable<CaregiverInvitationDTO[]>(loadInvitations);
   const setGrants = grants.setState;
+  const setInvitations = invitations.setState;
 
   const revoke = useCallback(
     async (grantId: string) => {
@@ -90,20 +91,35 @@ export function useSharing(api: SharingApi, patientId: string) {
   const invite = useCallback(
     async (body: CaregiverInvitationCreate) => {
       const created = await api.inviteCaregiver(patientId, body);
-      setInvitations((list) => [created.invitation, ...list]);
+      setInvitations((s) => ({
+        status: "ready",
+        data: [created.invitation, ...(s.status === "ready" ? s.data : [])],
+      }));
       return created;
     },
-    [api, patientId],
+    [api, patientId, setInvitations],
+  );
+
+  const cancelInvitation = useCallback(
+    async (invitationId: string) => {
+      await api.cancelInvitation(patientId, invitationId);
+      setInvitations((s) =>
+        s.status === "ready" ? { ...s, data: s.data.filter((i) => i.id !== invitationId) } : s,
+      );
+    },
+    [api, patientId, setInvitations],
   );
 
   return {
     grants: grants.state,
     history: history.state,
-    invitations,
+    invitations: invitations.state,
     retryGrants: grants.retry,
     retryHistory: history.retry,
+    retryInvitations: invitations.retry,
     revoke,
     invite,
+    cancelInvitation,
   };
 }
 
