@@ -755,6 +755,16 @@ class MedicationService:
             actor=actor,
         )
 
+        # Two pharmacies can dispense the same prescription at once: take the row locks first, then
+        # read the quantities again, so the check below never uses a stale total.
+        self._db.execute(
+            select(PrescriptionLine)
+            .where(PrescriptionLine.prescription_id == rx.id)
+            .order_by(PrescriptionLine.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).scalars().all()
+
         if payload.idempotency_key is not None:
             dup = self._db.execute(
                 select(DispenseEvent).where(
