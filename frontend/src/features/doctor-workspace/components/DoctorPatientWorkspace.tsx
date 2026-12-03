@@ -53,11 +53,6 @@ export interface DoctorPatientWorkspaceProps {
    * Left out in mock mode, where the tab explains that the AI module needs the live backend.
    */
   aiAssistant?: React.ReactNode;
-  /**
-   * True while Member 6's backend still answers from its own synthetic stand-ins instead of this
-   * patient's records. Shows a warning so sample output is never mistaken for the real record.
-   */
-  aiUsesSampleData?: boolean;
 }
 
 export function DoctorPatientWorkspace({
@@ -67,7 +62,6 @@ export function DoctorPatientWorkspace({
   initialTab = "overview",
   conditionRenderers = CLINICIAN_CONDITION_RENDERERS,
   aiAssistant,
-  aiUsesSampleData = false,
 }: DoctorPatientWorkspaceProps) {
   const [brief, setBrief] = useState<DoctorPatientBriefDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -156,12 +150,6 @@ export function DoctorPatientWorkspace({
               Everything here is an AI draft built only from records you are allowed to see. Review it
               before relying on it; nothing is signed or prescribed automatically.
             </p>
-            {aiUsesSampleData && (
-              <Alert tone="warning" title="Sample data only">
-                On this build the AI module does not read this patient&apos;s records yet: its answers
-                come from built-in synthetic examples. Do not use them for this patient&apos;s care.
-              </Alert>
-            )}
             {aiAssistant}
           </section>
         ) : (
