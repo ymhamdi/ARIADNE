@@ -37,6 +37,13 @@ class OrganizationServiceProtocol(Protocol):
     ) -> CareTeamMembershipDTO | None:
         """Return active CareTeamMembership for a clinician treating a patient."""
 
+    def has_active_care_team_in_organization(
+        self,
+        patient_id: UUID,
+        organization_id: UUID | None,
+    ) -> bool:
+        """Check whether any clinician of this organization currently treats the patient."""
+
     def list_clinician_patients(
         self,
         clinician_user_id: UUID,

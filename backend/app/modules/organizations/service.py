@@ -228,6 +228,23 @@ class OrganizationService:
                 return CareTeamMembershipDTO.model_validate(row)
         return None
 
+    def has_active_care_team_in_organization(
+        self,
+        patient_id: UUID,
+        organization_id: UUID | None,
+    ) -> bool:
+        if organization_id is None:
+            return False
+        now = utc_now()
+        end_dates = self._db.execute(
+            select(CareTeamMembership.end_at).where(
+                CareTeamMembership.patient_id == patient_id,
+                CareTeamMembership.organization_id == organization_id,
+                CareTeamMembership.status == "active",
+            )
+        ).scalars()
+        return any(end_at is None or ensure_utc(end_at) > now for end_at in end_dates)
+
     def list_clinician_patients(
         self,
         clinician_user_id: UUID,

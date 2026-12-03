@@ -288,3 +288,115 @@ def test_policy_engine_care_team_pharmacist_and_consent_revocation(
         raise AssertionError("Revoked caregiver grant must fail")
     except WaselCareError as exc:
         assert exc.code == ErrorCode.CONSENT_REVOKED_OR_EXPIRED
+
+
+def test_clinic_staff_access_follows_the_clinics_relationship(
+    client: TestClient,
+    seed_admin_and_org,
+) -> None:
+    """Staff schedule for patients their clinic treats, and never reach clinical records."""
+    _, clinic_id = seed_admin_and_org()
+    admin = client.post(
+        "/api/v1/auth/login",
+        json={"email_or_phone": "admin@waselcare.test", "password": "StrongPass123!"},
+    ).json()
+    admin_headers = auth_headers(admin["access_token"], role=ActorRole.ADMIN, org_id=clinic_id)
+    other_clinic_id = client.post(
+        "/api/v1/organizations",
+        headers=admin_headers,
+        json={"name": "Other Synthetic Clinic", "org_type": OrganizationType.CLINIC.value},
+    ).json()["id"]
+
+    def join(session: dict, org_id: object, role: ActorRole) -> dict[str, str]:
+        headers = dict(admin_headers)
+        if str(org_id) != str(clinic_id):
+            headers.pop("X-Organization-Id")
+        added = client.post(
+            f"/api/v1/organizations/{org_id}/memberships",
+            headers=headers,
+            json={"user_id": session["user"]["id"], "role": role.value},
+        )
+        assert added.status_code == 201, added.text
+        return auth_headers(session["access_token"], role=role, org_id=org_id)
+
+    doctor = _register(client, "doc.staffrule@example.test", "Dr Synthetic")
+    join(doctor, clinic_id, ActorRole.CLINICIAN)
+    staff = join(
+        _register(client, "staff.here@example.test", "Staff Here"),
+        clinic_id,
+        ActorRole.CLINIC_STAFF,
+    )
+    outsider = join(
+        _register(client, "staff.there@example.test", "Staff There"),
+        other_clinic_id,
+        ActorRole.CLINIC_STAFF,
+    )
+    treated, untreated = (
+        client.post(
+            "/api/v1/patients", headers=staff, json={"first_name": name, "last_name": "Synthetic"}
+        ).json()["patient"]["id"]
+        for name in ("Treated", "Untreated")
+    )
+    care_team = {
+        "clinician_user_id": doctor["user"]["id"],
+        "organization_id": str(clinic_id),
+        "relationship_role": "attending_clinician",
+        "allowed_categories": [c.value for c in DataCategory],
+    }
+
+    def book(patient_id: str, headers: dict[str, str]) -> int:
+        return client.post(
+            f"/api/v1/patients/{patient_id}/appointments",
+            headers=headers,
+            json={
+                "start_at": (utc_now() + timedelta(days=3)).isoformat(),
+                "channel": "in_person",
+                "location": "Room 1",
+            },
+        ).status_code
+
+    assert book(treated, staff) == 403, "no clinician of the clinic treats this patient yet"
+    assigned = client.post(
+        f"/api/v1/patients/{treated}/care-team", headers=staff, json=care_team
+    )
+    assert assigned.status_code == 201, assigned.text
+
+    assert book(treated, staff) == 201
+    assert book(untreated, staff) == 403
+    assert book(treated, outsider) == 403
+    for path in ("medications", "allergies", "care-tasks", "encounters", "timeline"):
+        res = client.get(f"/api/v1/patients/{treated}/{path}", headers=staff)
+        leaked = res.status_code == 200 and (res.json().get("items") if path == "timeline" else 1)
+        assert not leaked, f"{path}: {res.status_code} {res.text}"
+
+
+def test_clinic_staff_access_stops_when_the_care_relationship_ended(
+    client: TestClient,
+    db_session: Session,
+    seed_admin_and_org,
+) -> None:
+    _, clinic_id = seed_admin_and_org()
+    doctor = _register(client, "doc.ended@example.test", "Dr Synthetic")
+    org_service = OrganizationService(db_session)
+    org_service.add_membership(
+        clinic_id,
+        OrganizationMembershipCreate(
+            user_id=UUID(doctor["user"]["id"]), role=ActorRole.CLINICIAN
+        ),
+    )
+    patient_id = UUID(_register(client, "pat.ended@example.test", "Pat")["user"]["id"])
+    for end_at, expected in ((utc_now() - timedelta(days=1), False), (None, True)):
+        org_service.assign_care_team_member(
+            patient_id,
+            CareTeamAssignmentCreate(
+                clinician_user_id=UUID(doctor["user"]["id"]),
+                organization_id=clinic_id,
+                relationship_role="attending_clinician",
+                allowed_categories=[DataCategory.PROFILE],
+                end_at=end_at,
+            ),
+        )
+        assert (
+            org_service.has_active_care_team_in_organization(patient_id, clinic_id) is expected
+        )
+    assert org_service.has_active_care_team_in_organization(patient_id, None) is False
