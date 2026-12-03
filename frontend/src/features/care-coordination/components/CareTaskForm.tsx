@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Alert, Button } from "@/components/ui";
 import { WaselCareApiError } from "@/lib/api-client/client";
-import { localInputToIso, type CoordinationApi } from "@/features/care-coordination/api";
+import { dueDateToIso, type CoordinationApi } from "@/features/care-coordination/api";
 import { TASK_TYPE_LABELS } from "@/features/care-coordination/components/format";
 import type {
   CarePlanDTO,
@@ -41,21 +41,22 @@ export function CareTaskForm({
   const [status, setStatus] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  function validate(): string[] {
+  function validate(form: HTMLFormElement): string[] {
     const problems: string[] = [];
     if (title.trim().length < 2) problems.push("Give the task a title (at least 2 characters).");
-    const dueIso = localInputToIso(due);
-    if (due && !dueIso) problems.push("The due date is not valid.");
+    const dueIso = dueDateToIso(due);
+    // A half-typed date reaches React as an empty value; only the browser knows something is there.
+    if ((due && !dueIso) || !form.checkValidity()) problems.push("The due date is not complete.");
     if (dueIso && new Date(dueIso).getTime() <= now().getTime()) {
       problems.push("The due date must be in the future.");
     }
     return problems;
   }
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus(null);
-    const problems = validate();
+    const problems = validate(event.currentTarget);
     setErrors(problems);
     if (problems.length > 0) return;
 
@@ -64,7 +65,7 @@ export function CareTaskForm({
       const task = await api.createTask(patientId, {
         title: title.trim(),
         task_type: taskType,
-        due_at: localInputToIso(due),
+        due_at: dueDateToIso(due),
         description: description.trim() || null,
         care_plan_id: planId || null,
         assigned_to_user_id: assignToUserId,
@@ -134,7 +135,7 @@ export function CareTaskForm({
           </label>
           <input
             id="task-due"
-            type="datetime-local"
+            type="date"
             className={FIELD}
             value={due}
             onChange={(e) => setDue(e.target.value)}

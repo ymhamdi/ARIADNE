@@ -56,13 +56,13 @@ describe("<CareTaskBoard />", () => {
 
     const unknown = await screen.findByRole("list", { name: "Tasks needing confirmation" });
     fireEvent.change(within(unknown).getByLabelText("New due date"), {
-      target: { value: "2026-12-20T10:30" },
+      target: { value: "2026-12-20" },
     });
     fireEvent.click(within(unknown).getByRole("button", { name: "Re-open" }));
 
     expect(await screen.findByText("Task re-opened with a new date.")).toBeInTheDocument();
     const body = spy.mock.calls[0][1];
-    expect(body).toEqual({ due_at: expect.stringMatching(/^2026-12-20T\d{2}:30:00\.000Z$/) });
+    expect(body).toEqual({ due_at: "2026-12-20T22:59:00.000Z" });
     const open = screen.getByRole("list", { name: "Open tasks" });
     expect(within(open).getByText("Synthetic blood test before next visit (demo)")).toBeInTheDocument();
   });
@@ -97,12 +97,29 @@ describe("<CareTaskForm />", () => {
     render(<CareTaskForm patientId={PATIENT_ID} api={doctorApi} now={() => NOW} />);
 
     fireEvent.change(screen.getByLabelText("Due date (optional)"), {
-      target: { value: "2026-11-01T10:00" },
+      target: { value: "2026-11-01" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add care task" }));
 
     expect(await screen.findByText("Give the task a title (at least 2 characters).")).toBeInTheDocument();
     expect(screen.getByText("The due date must be in the future.")).toBeInTheDocument();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("asks for a date only, so a due date typed without a time is not lost", () => {
+    render(<CareTaskForm patientId={PATIENT_ID} api={api("clinician")} now={() => NOW} />);
+    expect(screen.getByLabelText("Due date (optional)")).toHaveAttribute("type", "date");
+  });
+
+  it("refuses a half-typed due date instead of saving the task without one", async () => {
+    const doctorApi = api("clinician");
+    const spy = vi.spyOn(doctorApi, "createTask");
+    render(<CareTaskForm patientId={PATIENT_ID} api={doctorApi} now={() => NOW} />);
+    fireEvent.change(screen.getByLabelText("Task"), { target: { value: "Synthetic HbA1c check" } });
+    // The browser keeps "28/12/----" to itself: value is "" and validity.badInput is true.
+    screen.getByLabelText<HTMLInputElement>("Due date (optional)").setCustomValidity("incomplete");
+    fireEvent.click(screen.getByRole("button", { name: "Add care task" }));
+    expect(await screen.findByText("The due date is not complete.")).toBeInTheDocument();
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -123,7 +140,7 @@ describe("<CareTaskForm />", () => {
     fireEvent.change(screen.getByLabelText("Task"), { target: { value: "Synthetic HbA1c check" } });
     fireEvent.change(screen.getByLabelText("Type"), { target: { value: "lab_test" } });
     fireEvent.change(screen.getByLabelText("Due date (optional)"), {
-      target: { value: "2027-03-01T08:00" },
+      target: { value: "2027-03-01" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add care task" }));
 
@@ -132,7 +149,7 @@ describe("<CareTaskForm />", () => {
     expect(spy).toHaveBeenCalledWith(PATIENT_ID, {
       title: "Synthetic HbA1c check",
       task_type: "lab_test",
-      due_at: expect.stringMatching(/^2027-03-01T\d{2}:00:00\.000Z$/),
+      due_at: "2027-03-01T22:59:00.000Z",
       description: null,
       care_plan_id: null,
       assigned_to_user_id: PATIENT_ID,

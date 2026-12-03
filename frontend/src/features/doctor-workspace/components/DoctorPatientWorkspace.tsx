@@ -68,10 +68,16 @@ export function DoctorPatientWorkspace({
   const [tab, setTab] = useState<Tab>(initialTab);
   const [taskRefresh, setTaskRefresh] = useState(0);
   const [plans, setPlans] = useState<CarePlanDTO[]>([]);
+  const [overviewVisits, setOverviewVisits] = useState(0);
+  // Once opened, the note and the prescription stay mounted (hidden) while the doctor looks at other
+  // tabs: an unsigned note and the one-time pharmacy code exist only in this page's memory.
+  const [opened, setOpened] = useState<ReadonlySet<Tab>>(() => new Set([initialTab]));
 
+  // Reloaded on every return to the overview, so a task, note or prescription added in another tab
+  // shows up. The loaded brief stays on screen meanwhile, unless it belongs to another patient.
   useEffect(() => {
     let alive = true;
-    setBrief(null);
+    setBrief((current) => (current?.patient_id === patientId ? current : null));
     setError(null);
     api
       .getBrief(patientId)
@@ -80,7 +86,7 @@ export function DoctorPatientWorkspace({
     return () => {
       alive = false;
     };
-  }, [api, patientId]);
+  }, [api, patientId, overviewVisits]);
 
   const careTasksShared = brief !== null && brief.open_care_tasks !== null;
   useEffect(() => {
@@ -127,7 +133,11 @@ export function DoctorPatientWorkspace({
             size="sm"
             variant={tab === key ? "primary" : "secondary"}
             aria-pressed={tab === key}
-            onClick={() => setTab(key)}
+            onClick={() => {
+              setTab(key);
+              setOpened((current) => new Set(current).add(key));
+              if (key === "overview" && tab !== "overview") setOverviewVisits((n) => n + 1);
+            }}
           >
             {TABS[key]}
           </Button>
@@ -211,10 +221,16 @@ export function DoctorPatientWorkspace({
           notShared
         ))}
 
-      {tab === "note" && <ClinicalNoteEditor patientId={patientId} api={api} />}
+      {opened.has("note") && (
+        <div hidden={tab !== "note"}>
+          <ClinicalNoteEditor key={patientId} patientId={patientId} api={api} />
+        </div>
+      )}
 
-      {tab === "prescription" && (
-        <PrescriptionBuilder patientId={patientId} api={api} allergies={brief.allergies} />
+      {opened.has("prescription") && (
+        <div hidden={tab !== "prescription"}>
+          <PrescriptionBuilder key={patientId} patientId={patientId} api={api} allergies={brief.allergies} />
+        </div>
       )}
     </div>
   );

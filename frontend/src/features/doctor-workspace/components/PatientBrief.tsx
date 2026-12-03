@@ -1,6 +1,6 @@
 import React from "react";
 import { Alert, Badge, Card, ProvenanceBadge } from "@/components/ui";
-import { TaskStatusBadge, formatDateTime } from "@/features/care-coordination";
+import { TaskStatusBadge, formatDate, formatDateTime } from "@/features/care-coordination";
 import type { BriefSection, DoctorPatientBriefDTO } from "@/features/doctor-workspace/types";
 import type { ConditionSlotProps } from "@/lib/types/contracts";
 
@@ -70,7 +70,7 @@ export function PatientBrief({ brief, renderConditionSlot, now = new Date() }: P
           <ul aria-label="Follow-ups needing confirmation" className="mt-1 list-disc pl-5">
             {brief.tasks_needing_confirmation.map((t) => (
               <li key={t.id}>
-                {t.title} (was due {formatDateTime(t.due_at)}) — no outcome recorded yet.
+                {t.title} (was due {formatDate(t.due_at)}) — no outcome recorded yet.
               </li>
             ))}
           </ul>
@@ -164,7 +164,7 @@ export function PatientBrief({ brief, renderConditionSlot, now = new Date() }: P
                 {brief.open_care_tasks.map((t) => (
                   <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span>
-                      {t.title} <span className="text-xs text-slate-500">· due {formatDateTime(t.due_at)}</span>
+                      {t.title} <span className="text-xs text-slate-500">· due {formatDate(t.due_at)}</span>
                     </span>
                     <TaskStatusBadge status={t.status} />
                   </li>

@@ -15,12 +15,14 @@ export { ReferralPanel } from "@/features/care-coordination/components/ReferralP
 export type { ReferralPanelProps } from "@/features/care-coordination/components/ReferralPanel";
 export { TaskStatusBadge } from "@/features/care-coordination/components/TaskStatusBadge";
 export {
+  formatDate,
   formatDateTime,
   TASK_STATUS_LABELS,
   TASK_TYPE_LABELS,
 } from "@/features/care-coordination/components/format";
 export {
   createLiveCoordinationApi,
+  dueDateToIso,
   localInputToIso,
   type CoordinationApi,
 } from "@/features/care-coordination/api";
