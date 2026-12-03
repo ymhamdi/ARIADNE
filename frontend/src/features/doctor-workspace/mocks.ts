@@ -229,5 +229,20 @@ export function createMockDoctorWorkspaceApi(options: MockDoctorOptions = {}): D
         verification_code: options.verificationCode ?? "WC-DEMO-7Q4K",
       };
     },
+    async registerPatient(body) {
+      const pid = nextId();
+      return {
+        patient: { id: pid, profile_status: "provisional" },
+        profile: {
+          patient_id: pid,
+          first_name: body.first_name,
+          last_name: body.last_name,
+          date_of_birth: body.date_of_birth ?? null,
+          preferred_language: body.preferred_language ?? "en",
+          blood_type: body.blood_type ?? null,
+        },
+        claim_code: "DEMO-CLAIM-2026",
+      };
+    },
   };
 }

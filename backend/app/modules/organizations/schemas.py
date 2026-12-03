@@ -34,6 +34,7 @@ class OrganizationMembershipCreate(BaseDTO):
 class OrganizationMembershipDTO(BaseDTO):
     id: UUID
     user_id: UUID
+    display_name: str | None = None
     organization_id: UUID
     organization_name: str | None = None
     organization_type: OrganizationType | None = None

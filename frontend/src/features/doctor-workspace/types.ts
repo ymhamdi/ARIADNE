@@ -55,6 +55,31 @@ export interface ConditionCaseRef {
   lead_clinician_id: string | null;
 }
 
+export interface ProvisionalPatientCreate {
+  first_name: string;
+  last_name: string;
+  date_of_birth?: string | null;
+  preferred_language?: string;
+  blood_type?: string | null;
+  initial_clinician_user_id: string;
+}
+
+export interface ProvisionalPatientCreatedDTO {
+  patient: {
+    id: string;
+    profile_status: "provisional" | "active";
+  };
+  profile: {
+    patient_id: string;
+    first_name: string;
+    last_name: string;
+    date_of_birth: string | null;
+    preferred_language: string | null;
+    blood_type: string | null;
+  };
+  claim_code: string | null;
+}
+
 export interface DoctorRosterItemDTO {
   patient_id: string;
   display_name: string | null;

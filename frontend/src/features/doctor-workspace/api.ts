@@ -15,6 +15,8 @@ import type {
   EncounterDTO,
   PrescriptionCreate,
   PrescriptionIssuedDTO,
+  ProvisionalPatientCreate,
+  ProvisionalPatientCreatedDTO,
 } from "@/features/doctor-workspace/types";
 
 export interface DoctorWorkspaceApi {
@@ -24,6 +26,7 @@ export interface DoctorWorkspaceApi {
   createEncounter(patientId: string, body: EncounterCreate): Promise<EncounterDTO>;
   createNote(encounterId: string, body: ClinicalNoteCreate): Promise<ClinicalNoteDTO>;
   issuePrescription(patientId: string, body: PrescriptionCreate): Promise<PrescriptionIssuedDTO>;
+  registerPatient?(body: ProvisionalPatientCreate): Promise<ProvisionalPatientCreatedDTO>;
 }
 
 export function createLiveDoctorWorkspaceApi(ctx: ApiClientContext): DoctorWorkspaceApi {
@@ -39,5 +42,6 @@ export function createLiveDoctorWorkspaceApi(ctx: ApiClientContext): DoctorWorks
     createEncounter: (patientId, body) => post(`/patients/${id(patientId)}/encounters`, body),
     createNote: (encounterId, body) => post(`/encounters/${id(encounterId)}/notes`, body),
     issuePrescription: (patientId, body) => post(`/patients/${id(patientId)}/prescriptions`, body),
+    registerPatient: (body) => post<ProvisionalPatientCreatedDTO>("/patients", body),
   };
 }

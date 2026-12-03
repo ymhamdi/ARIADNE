@@ -26,6 +26,12 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-waselcare}:${POSTGRES_PASSWORD:-waselcare_dev_password}@postgres:5432/${POSTGRES_DB:-waselcare}
       LOCAL_STORAGE_PATH: /app/storage/private
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-mock}
+      OCR_PROVIDER: ${OCR_PROVIDER:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
     ports:
       - "8000:8000"
     volumes:
@@ -46,6 +52,12 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-waselcare}:${POSTGRES_PASSWORD:-waselcare_dev_password}@postgres:5432/${POSTGRES_DB:-waselcare}
       LOCAL_STORAGE_PATH: /app/storage/private
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-mock}
+      OCR_PROVIDER: ${OCR_PROVIDER:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
     volumes:
       - ./backend:/app
       - private_storage:/app/storage/private

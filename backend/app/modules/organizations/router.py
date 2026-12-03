@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import get_actor_context, get_audit_service, get_org_service
 from app.modules.audit.interfaces import AuditServiceProtocol
@@ -54,6 +54,44 @@ def get_organization(
             message="Organization not found.",
         )
     return org
+
+
+@router.get(
+    "/organizations/{org_id}/memberships",
+    response_model=list[OrganizationMembershipDTO],
+)
+def list_organization_memberships(
+    org_id: UUID,
+    role: ActorRole | None = Query(default=None),
+    actor: ActorContext = Depends(get_actor_context),
+    org_service: OrganizationServiceProtocol = Depends(get_org_service),
+) -> list[OrganizationMembershipDTO]:
+    allowed_roles = {
+        ActorRole.ADMIN,
+        ActorRole.CLINIC_STAFF,
+        ActorRole.CLINICIAN,
+        ActorRole.PHARMACIST,
+    }
+    if actor.active_role not in allowed_roles:
+        raise WaselCareError(
+            status_code=403,
+            code=ErrorCode.ACCESS_DENIED_ROLE,
+            message="Active role cannot list organization memberships.",
+        )
+    if actor.organization_id != org_id:
+        raise WaselCareError(
+            status_code=403,
+            code=ErrorCode.ACCESS_DENIED_SCOPE,
+            message="Can only list memberships within your active organization.",
+        )
+    assert isinstance(org_service, OrganizationService)
+    if not org_service.has_active_org_membership(actor.user_id, org_id, actor.active_role):
+        raise WaselCareError(
+            status_code=403,
+            code=ErrorCode.ACCESS_DENIED_SCOPE,
+            message="User is not an active member of this organization.",
+        )
+    return org_service.list_org_memberships(org_id, role=role)
 
 
 @router.post(

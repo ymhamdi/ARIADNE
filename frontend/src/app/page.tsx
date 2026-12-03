@@ -12,12 +12,12 @@ export default function HomePage() {
     <AppShell title="Platform Portal">
       <div className="grid gap-6 md:grid-cols-2">
         <Card
-          title="WaselCare Platform"
+          title="ARIADNE — WaselCare"
           subtitle="Role-based healthcare coordination built on one longitudinal Patient Core."
         >
-          <p className="mb-4 text-sm text-slate-600">
-            Phase 2 technical foundation is active. Sign in or register a synthetic account to enter
-            your authorized workspace.
+          <p className="mb-4 text-sm text-stone-600">
+            Access your authorized workspace—whether managing your own health records, supporting a
+            loved one, coordinating clinical care, or verifying prescriptions.
           </p>
           <div className="flex flex-wrap gap-3">
             {user ? (
@@ -37,37 +37,37 @@ export default function HomePage() {
           </div>
         </Card>
 
-        <Card title="Workspace Routes (Phase 3 Targets)" subtitle="Isolated per workstream">
-          <ul className="space-y-2 text-sm text-slate-700">
+        <Card title="Actor Workspaces" subtitle="Permission-scoped per active role">
+          <ul className="space-y-2.5 text-sm text-stone-700">
             <li>
-              <Link className="text-brand-600 hover:underline" href="/patient/dashboard">
+              <Link className="font-medium text-brand-700 hover:underline" href="/patient/dashboard">
                 /patient/dashboard
               </Link>{" "}
-              — Member 3 (Patient Workspace)
+              — Patient longitudinal record, documents &amp; condition modules
             </li>
             <li>
-              <Link className="text-brand-600 hover:underline" href="/caregiver/dashboard">
+              <Link className="font-medium text-brand-700 hover:underline" href="/caregiver/dashboard">
                 /caregiver/dashboard
               </Link>{" "}
-              — Member 3 (Caregiver Access)
+              — Delegated caregiver support view
             </li>
             <li>
-              <Link className="text-brand-600 hover:underline" href="/doctor/dashboard">
+              <Link className="font-medium text-brand-700 hover:underline" href="/doctor/dashboard">
                 /doctor/dashboard
               </Link>{" "}
-              — Member 4 (Doctor Workspace)
+              — Clinician roster, brief, coordination &amp; AI assistant
             </li>
             <li>
-              <Link className="text-brand-600 hover:underline" href="/clinic/dashboard">
+              <Link className="font-medium text-brand-700 hover:underline" href="/clinic/dashboard">
                 /clinic/dashboard
               </Link>{" "}
-              — Member 4 (Clinic Workspace)
+              — Clinic intake, provisional records &amp; scheduling
             </li>
             <li>
-              <Link className="text-brand-600 hover:underline" href="/pharmacy/dashboard">
+              <Link className="font-medium text-brand-700 hover:underline" href="/pharmacy/dashboard">
                 /pharmacy/dashboard
               </Link>{" "}
-              — Member 4 (Pharmacy Workspace)
+              — Least-privilege prescription verification &amp; dispensing
             </li>
           </ul>
         </Card>

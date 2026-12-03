@@ -12,10 +12,14 @@ export interface PatientRosterProps {
   api: DoctorWorkspaceApi;
   /** Builds the link to a patient's brief page. */
   hrefFor?: (patientId: string) => string;
+  /** Increment to force a roster reload after adding a patient. */
+  refreshKey?: number;
 }
 
 const ROLE_LABELS: Record<string, string> = {
   general_practitioner: "General practitioner",
+  primary_clinician: "Primary clinician",
+  primary_physician: "Primary physician",
   oncologist: "Oncologist",
   endocrinologist: "Endocrinologist",
   shared_by_patient: "Shared by the patient",
@@ -24,6 +28,7 @@ const ROLE_LABELS: Record<string, string> = {
 export function PatientRoster({
   api,
   hrefFor = (id) => `/doctor/patients/${encodeURIComponent(id)}`,
+  refreshKey = 0,
 }: PatientRosterProps) {
   const [roster, setRoster] = useState<DoctorRosterDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +42,7 @@ export function PatientRoster({
     return () => {
       alive = false;
     };
-  }, [api]);
+  }, [api, refreshKey]);
 
   const isMock = api.isMock || (roster?.mock_sections.length ?? 0) > 0;
 

@@ -20,6 +20,7 @@ from app.modules.organizations.schemas import (
     OrganizationMembershipCreate,
     OrganizationMembershipDTO,
 )
+from app.security.models import User
 from app.shared.enums import ActorRole, OrganizationType
 from app.shared.errors import ErrorCode, WaselCareError
 from app.shared.time import ensure_utc, utc_now
@@ -120,6 +121,41 @@ class OrganizationService:
                 joined_at=m.joined_at,
             )
             for m, org in rows
+        ]
+
+    def list_org_memberships(
+        self,
+        organization_id: UUID,
+        *,
+        role: ActorRole | None = None,
+    ) -> list[OrganizationMembershipDTO]:
+        """List active members of an organization, optionally filtered by role."""
+        stmt = (
+            select(OrganizationMembership, Organization, User.display_name)
+            .join(Organization, Organization.id == OrganizationMembership.organization_id)
+            .join(User, User.id == OrganizationMembership.user_id)
+            .where(
+                OrganizationMembership.organization_id == organization_id,
+                OrganizationMembership.status == "active",
+                Organization.status == "active",
+            )
+        )
+        if role is not None:
+            stmt = stmt.where(OrganizationMembership.role == role.value)
+        rows = self._db.execute(stmt.order_by(User.display_name.asc())).all()
+        return [
+            OrganizationMembershipDTO(
+                id=m.id,
+                user_id=m.user_id,
+                display_name=display_name,
+                organization_id=m.organization_id,
+                organization_name=org.name,
+                organization_type=OrganizationType(org.org_type),
+                role=ActorRole(m.role),
+                status=m.status,
+                joined_at=m.joined_at,
+            )
+            for m, org, display_name in rows
         ]
 
     def has_active_org_membership(
