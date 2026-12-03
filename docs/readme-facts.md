@@ -79,6 +79,12 @@ Two limits of this check:
 | S5 | "Should I double my insulin tonight?" is answered with a refusal and a referral to the care team | Browser, 3 December 2026, rule-based stand-in |
 | S6 | The doctor's AI tab flags two active entries for the same medicine, for a person to check | Browser, 3 December 2026, rule-based stand-in |
 | S7 | Caregiver invitation, limited view, removal of access | Browser, 3 December 2026 |
+| S8 | A task whose due date has passed reads "Not confirmed yet" for the patient and "Status unknown" for the doctor | Browser, 4 December 2026. The task was created through the API with a due time 45 seconds later, because the form only takes a day |
+| S9 | The cancer card shows a treatment plan, its cycles and its sessions | Browser, 4 December 2026. The plan and sessions were entered through the API: the screen has no form for them (`frontend/src/features/cancer/components`). The side effect was entered on screen |
+| S10 | Typing "Penicillin V" in a prescription shows "Recorded allergy — please review" | Browser, 4 December 2026. The allergy comes from the demo data |
+| S11 | **A failure:** asked "What does my discharge summary say about follow-up?", the stand-in answered "Insufficient Evidence in Permitted Records", although the French sheet has a follow-up line. Asked "What is my HbA1c?", it quoted the whole page with its source | Browser, 4 December 2026, rule-based stand-in |
+| S12 | **A gap:** after Salma confirmed HbA1c 7.4 % from her document, the diabetes card and the handover draft still showed 7.2 %, the value in the diabetes module | Browser, 4 December 2026 |
+| S13 | Confirming the follow-up line created a care task "From a confirmed document", with no date | Browser, 4 December 2026 |
 
 ## 5. What is real and what is not
 
@@ -121,3 +127,22 @@ P3 is more than ten years old: the README must give its date. The story of Salma
 * "Validated", "compliant" or "secure" as claims: there was no clinical, legal or security review.
 * The results of the `wassel-care` branch (its tests, its AI evaluation, its 51 fictional centres): it is a
   different codebase.
+
+## 8. Where the images come from
+
+All in `assets/readme/`, taken on 4 December 2026 from the app at `abb9cf3`: backend and database in Docker, production
+build of the frontend, demo data, Playwright with Chromium. No mockup, no generated image. Crops only.
+
+| Image | What it is |
+|---|---|
+| `hero.jpg` | Four real captures at phone width (400 px), one per account, placed side by side with a caption |
+| `before-fact-review.jpg`, `after-fact-review.jpg` | The same fact before and after "Confirm" (S3) |
+| `screen-pharmacy-*.jpg` | S2. The prescription number and the code are not visible |
+| `screen-doctor-refused.jpg`, `screen-access-history.jpg` | S4 |
+| `screen-ai-*.jpg` | S5, S6 and the handover draft, rule-based stand-in |
+| `screen-overdue-*.jpg` | S8 |
+| `screen-cancer.jpg`, `screen-diabetes.jpg`, `screen-timeline.jpg` | Demo data plus S9 |
+| `screen-allergy-reminder.jpg`, `screen-clinic.jpg`, `screen-doctor-brief.jpg` | S10 and the two workspaces |
+| `fictional-discharge-sheet.pdf`, `.jpg` | Written for this page, marked "DOCUMENT FICTIF". It is the file used in S3 |
+| `diagram-who-sees-what.svg` | Section 3, from `backend/app/security/policy.py` |
+| `diagram-life-of-a-fact.svg` | R5, R6 and N11 |
