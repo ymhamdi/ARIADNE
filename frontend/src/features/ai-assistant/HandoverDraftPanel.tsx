@@ -102,10 +102,19 @@ export function HandoverDraftPanel({
 
         {draft && (
           <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-4">
-            <Alert tone="warning" title={draft.draft_banner}>
-              {summaryNote ??
-                "Verify every allergy, medication, and condition detail against signed records."}
-            </Alert>
+            {canReview ? (
+              <Alert tone="warning" title={draft.draft_banner}>
+                {summaryNote ??
+                  "Verify every allergy, medication, and condition detail against signed records."}
+              </Alert>
+            ) : (
+              <Alert
+                tone={draft.ai_status === "approved" ? "success" : "danger"}
+                title={draft.ai_status === "approved" ? "Approved after human review" : "Rejected. Do not use."}
+              >
+                This text was written by AI. It is not a signed clinical record.
+              </Alert>
+            )}
 
             <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
 
