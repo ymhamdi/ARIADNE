@@ -89,7 +89,7 @@ export function PatientBrief({ brief, renderConditionSlot, now = new Date() }: P
                     <span className="text-sm">
                       <strong>{a.substance}</strong>
                       {a.reaction ? ` — ${a.reaction}` : ""}
-                      {a.severity ? ` (${a.severity})` : ""}
+                      {a.severity ? ` (${a.severity === "unknown" ? "severity not recorded" : a.severity})` : ""}
                     </span>
                     <ProvenanceBadge status={a.verification_status} />
                   </li>

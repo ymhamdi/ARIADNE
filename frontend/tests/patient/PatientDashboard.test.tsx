@@ -99,6 +99,14 @@ describe("<PatientDashboard /> — provenance and AI safety", () => {
     await renderReady(createMockPatientCoreApi({ summary }));
     expect(screen.getByText("No confirmed allergies yet.")).toBeInTheDocument();
   });
+
+  it("says the severity is not recorded instead of naming one", async () => {
+    const summary = buildSyntheticSummary(NOW);
+    summary.allergies = [{ ...summary.allergies[0], severity: "unknown" }];
+    await renderReady(createMockPatientCoreApi({ summary }));
+    expect(screen.getByText("Severity not recorded")).toBeInTheDocument();
+    expect(screen.queryByText("unknown")).not.toBeInTheDocument();
+  });
 });
 
 describe("<PatientDashboard /> — errors", () => {

@@ -104,7 +104,7 @@ class PatientMeResponseDTO(BaseDTO):
 class AllergyCreate(BaseDTO):
     substance: str = Field(min_length=1, max_length=200)
     reaction: str | None = Field(default=None, max_length=300)
-    severity: Literal["mild", "moderate", "severe"] = "moderate"
+    severity: Literal["mild", "moderate", "severe", "unknown"] = "unknown"
     effective_at: datetime | None = None
 
 

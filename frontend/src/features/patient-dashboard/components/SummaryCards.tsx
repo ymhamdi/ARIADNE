@@ -98,7 +98,13 @@ function Severity({ severity }: { severity: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${SEVERITY_DOT[severity] ?? "bg-stone-400"}`} />
-      <span className="capitalize">{severity}</span> reaction
+      {severity === "unknown" ? (
+        "Severity not recorded"
+      ) : (
+        <span>
+          <span className="capitalize">{severity}</span> reaction
+        </span>
+      )}
     </span>
   );
 }

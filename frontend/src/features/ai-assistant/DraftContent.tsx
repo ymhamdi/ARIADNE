@@ -71,7 +71,8 @@ const SECTIONS: {
   {
     title: "Allergies",
     keys: ["allergies", "allergies_summary"],
-    describe: (a) => join([a.substance, a.reaction, a.severity]),
+    describe: (a) =>
+      join([a.substance, a.reaction, a.severity === "unknown" ? "severity not recorded" : a.severity]),
   },
   {
     title: "Active medications",
