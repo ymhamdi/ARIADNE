@@ -5,10 +5,11 @@
  * - GET    /patients/{id}/access-grants              Member 1, implemented on dev
  * - DELETE /patients/{id}/access-grants/{grant_id}   Member 1, implemented on dev
  * - GET    /patients/{id}/access-history             Member 1 (audit), implemented on dev
- * - POST   /patients/{id}/caregivers/invitations     Member 2, NOT built yet (A3, PROVISIONAL)
+ * - POST   /patients/{id}/caregivers/invitations     Member 2; returns the one-time code once
  *
- * Caregiver side (`CaregiverPortalApi`): no endpoint lists the patients who shared access with a
- * caregiver (D2), so the live adapter reports `canListPatients = false` instead of guessing.
+ * Caregiver side (`CaregiverPortalApi`):
+ * - GET    /caregivers/patients                      people whose access is active now
+ * - POST   /caregivers/invitations/{code}/accept     creates the scoped access grant
  */
 import { apiRequest, type ApiClientContext } from "@/lib/api-client/client";
 import type { PaginatedResponse } from "@/lib/types/contracts";
@@ -17,23 +18,23 @@ import type {
   AccessEventDTO,
   AccessGrantDTO,
   CaregiverInvitationCreate,
-  CaregiverInvitationDTO,
+  CaregiverInvitationCreatedDTO,
   CaregiverPatientLinkDTO,
+  CaregiverPatientLinkResponse,
 } from "@/features/caregiver-access/types";
 
 export interface SharingApi {
   readonly isMock: boolean;
   listGrants(patientId: string): Promise<AccessGrantDTO[]>;
   revokeGrant(patientId: string, grantId: string): Promise<AccessGrantDTO>;
-  inviteCaregiver(patientId: string, body: CaregiverInvitationCreate): Promise<CaregiverInvitationDTO>;
+  inviteCaregiver(patientId: string, body: CaregiverInvitationCreate): Promise<CaregiverInvitationCreatedDTO>;
   listAccessHistory(patientId: string, limit?: number): Promise<AccessEventDTO[]>;
 }
 
 export interface CaregiverPortalApi {
   readonly isMock: boolean;
-  /** False until D2 is resolved: there is no way to list a caregiver's patients yet. */
-  readonly canListPatients: boolean;
   listMyPatients(): Promise<CaregiverPatientLinkDTO[]>;
+  acceptInvitation(code: string): Promise<void>;
 }
 
 export function createLiveSharingApi(ctx: ApiClientContext): SharingApi {
@@ -50,7 +51,7 @@ export function createLiveSharingApi(ctx: ApiClientContext): SharingApi {
       );
     },
     inviteCaregiver(patientId, body) {
-      return apiRequest<CaregiverInvitationDTO>(
+      return apiRequest<CaregiverInvitationCreatedDTO>(
         patientPath(patientId, "caregivers/invitations"),
         { method: "POST", body: JSON.stringify(body) },
         ctx,
@@ -67,12 +68,28 @@ export function createLiveSharingApi(ctx: ApiClientContext): SharingApi {
   };
 }
 
-export function createLiveCaregiverPortalApi(): CaregiverPortalApi {
+export function createLiveCaregiverPortalApi(ctx: ApiClientContext): CaregiverPortalApi {
   return {
     isMock: false,
-    canListPatients: false,
     async listMyPatients() {
-      return [];
+      const links = await apiRequest<CaregiverPatientLinkResponse[]>(
+        "/caregivers/patients",
+        { method: "GET" },
+        ctx,
+      );
+      return links.map(({ patient_initials, relationship_label, ...link }) => ({
+        ...link,
+        patient_display_name:
+          [patient_initials, relationship_label && `(${relationship_label})`].filter(Boolean).join(" ") ||
+          "Person you help",
+      }));
+    },
+    async acceptInvitation(code) {
+      await apiRequest<unknown>(
+        `/caregivers/invitations/${encodeURIComponent(code)}/accept`,
+        { method: "POST" },
+        ctx,
+      );
     },
   };
 }

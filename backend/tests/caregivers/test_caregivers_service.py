@@ -264,3 +264,61 @@ def test_consent_revoked_event_marks_linked_invitation_revoked_idempotently(
     ).scalar_one()
     assert refreshed.status == "revoked"
     assert refreshed.revoked_at is not None
+
+
+def test_caregiver_lists_only_people_who_still_share_access(
+    cg_client: TestClient,
+    db_session: Session,
+) -> None:
+    caregiver = create_user(db_session, email="list.cg@waselcare.test", display_name="List CG")
+    other = create_user(db_session, email="list.other@waselcare.test", display_name="Other CG")
+    cg_headers = make_headers(caregiver.id, role=ActorRole.CAREGIVER)
+    list_url = "/api/v1/caregivers/patients"
+    assert cg_client.get(list_url, headers=cg_headers).json() == []
+
+    grants: dict[str, tuple[str, dict[str, str], str]] = {}
+    for first_name in ("Kept", "Revoked", "Expired"):
+        owner = create_user(
+            db_session, email=f"{first_name.lower()}.p@waselcare.test", display_name=first_name
+        )
+        patient_id = create_patient_via_api(cg_client, owner.id, first_name=first_name)
+        pat_headers = make_headers(owner.id, role=ActorRole.PATIENT)
+        token = cg_client.post(
+            f"/api/v1/patients/{patient_id}/caregivers/invitations",
+            headers=pat_headers,
+            json={
+                "invited_contact": "list.cg@waselcare.test",
+                "requested_actions": ["view_care_tasks"],
+                "requested_categories": ["care_tasks"],
+                "valid_until": (utc_now() + timedelta(days=3)).isoformat(),
+            },
+        ).json()["invitation_token"]
+        accepted = cg_client.post(
+            f"/api/v1/caregivers/invitations/{token}/accept", headers=cg_headers
+        )
+        assert accepted.status_code == 200, accepted.text
+        grants[first_name] = (patient_id, pat_headers, accepted.json()["grant"]["id"])
+
+    patient_id, pat_headers, grant_id = grants["Revoked"]
+    revoked = cg_client.delete(
+        f"/api/v1/patients/{patient_id}/access-grants/{grant_id}", headers=pat_headers
+    )
+    assert revoked.status_code == 200
+    expired = db_session.get(PatientAccessGrant, UUID(grants["Expired"][2]))
+    assert expired is not None
+    expired.valid_until = utc_now() - timedelta(minutes=1)
+    db_session.commit()
+
+    listed = cg_client.get(list_url, headers=cg_headers)
+    assert listed.status_code == 200
+    assert [link["patient_id"] for link in listed.json()] == [grants["Kept"][0]]
+    link = listed.json()[0]
+    assert link["patient_initials"] == "K. B."
+    assert link["permitted_actions"] == ["view_care_tasks"]
+    assert link["data_categories"] == ["care_tasks"]
+    assert "Kept" not in listed.text
+
+    other_headers = make_headers(other.id, role=ActorRole.CAREGIVER)
+    assert cg_client.get(list_url, headers=other_headers).json() == []
+    as_patient = cg_client.get(list_url, headers=make_headers(caregiver.id, role=ActorRole.PATIENT))
+    assert as_patient.status_code == 403

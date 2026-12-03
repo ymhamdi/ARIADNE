@@ -6,6 +6,7 @@ export { SharingCenter } from "@/features/caregiver-access/components/SharingCen
 export type { SharingCenterProps } from "@/features/caregiver-access/components/SharingCenter";
 export { GrantCard, caregiverLabel } from "@/features/caregiver-access/components/GrantCard";
 export { InviteCaregiverForm, validUntil } from "@/features/caregiver-access/components/InviteCaregiverForm";
+export { AcceptInvitationForm } from "@/features/caregiver-access/components/AcceptInvitationForm";
 export { CaregiverHome } from "@/features/caregiver-access/components/CaregiverHome";
 export type { CaregiverHomeProps } from "@/features/caregiver-access/components/CaregiverHome";
 export { PatientSupportView } from "@/features/caregiver-access/components/PatientSupportView";
@@ -32,6 +33,7 @@ export {
   createMockCaregiverPortalApi,
   createMockSharingApi,
   SYNTHETIC_CAREGIVER_IDS,
+  SYNTHETIC_INVITATION_CODE,
 } from "@/features/caregiver-access/mocks";
 export {
   useCaregiverLinks,

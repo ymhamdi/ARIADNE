@@ -14,6 +14,7 @@ import {
 } from "@/features/patient-dashboard";
 import type { CaregiverPortalApi } from "@/features/caregiver-access/api";
 import { useCaregiverLinks } from "@/features/caregiver-access/hooks";
+import { AcceptInvitationForm } from "@/features/caregiver-access/components/AcceptInvitationForm";
 import { PatientSupportView } from "@/features/caregiver-access/components/PatientSupportView";
 
 export interface CaregiverHomeProps {
@@ -35,14 +36,7 @@ export function CaregiverHome({ portalApi, careApi, now }: CaregiverHomeProps) {
         aside={portalApi.isMock ? <DataSourceTag /> : undefined}
       />
 
-      {!portalApi.canListPatients && (
-        <Alert tone="info" title="Shared access is not linked yet">
-          Once someone shares access with you, their appointments and care tasks will appear here.
-          This part of ARIADNE is still being connected (integration pending).
-        </Alert>
-      )}
-
-      {portalApi.canListPatients && state.status === "loading" && (
+      {state.status === "loading" && (
         <LoadingBlock label="Loading the people you help…" rows={2} />
       )}
 
@@ -58,12 +52,12 @@ export function CaregiverHome({ portalApi, careApi, now }: CaregiverHomeProps) {
         );
       })()}
 
-      {portalApi.canListPatients && state.status === "ready" && (() => {
+      {state.status === "ready" && (() => {
         const links = state.data;
         if (links.length === 0) {
           return (
             <EmptyState icon={<HeartHandshake />} title="Nobody has shared access with you yet.">
-              When someone invites you and you accept, they will appear here.
+              Ask them for the invitation code from their Sharing page, then enter it below.
             </EmptyState>
           );
         }
@@ -93,6 +87,13 @@ export function CaregiverHome({ portalApi, careApi, now }: CaregiverHomeProps) {
           </>
         );
       })()}
+
+      <AcceptInvitationForm
+        onAccept={async (code) => {
+          await portalApi.acceptInvitation(code);
+          retry();
+        }}
+      />
     </div>
   );
 }

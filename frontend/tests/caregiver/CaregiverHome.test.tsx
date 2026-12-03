@@ -10,6 +10,7 @@ import {
   createLiveCaregiverPortalApi,
   createLiveSharingApi,
   createMockCaregiverPortalApi,
+  SYNTHETIC_INVITATION_CODE,
   type CaregiverPatientLinkDTO,
 } from "@/features/caregiver-access";
 
@@ -90,10 +91,30 @@ describe("<CaregiverHome /> — scoped view", () => {
 });
 
 describe("<CaregiverHome /> — states", () => {
-  it("is honest in live mode while there is no way to list shared patients (D2)", () => {
-    render(<CaregiverHome portalApi={createLiveCaregiverPortalApi()} careApi={createMockCareApi()} />);
-    expect(screen.getByText("Shared access is not linked yet")).toBeInTheDocument();
-    expect(screen.queryByText("Synthetic demo data")).not.toBeInTheDocument();
+  it("adds the person once the invitation code is accepted", async () => {
+    renderHome([]);
+    const form = await screen.findByRole("form", { name: "Accept an invitation" });
+    fireEvent.change(within(form).getByLabelText("Invitation code"), {
+      target: { value: ` ${SYNTHETIC_INVITATION_CODE} ` },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Accept invitation" }));
+    expect(await screen.findByText("Invitation accepted")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: BASE_LINK.patient_display_name })).toBeInTheDocument();
+  });
+
+  it.each([
+    [404, "RESOURCE_NOT_FOUND", "Code not recognised"],
+    [400, "INVALID_STATE_TRANSITION", "Code already used"],
+    [403, "CONSENT_REVOKED_OR_EXPIRED", "Code no longer valid"],
+  ] as const)("explains a refused code (%s %s)", async (status, code, title) => {
+    const portalApi = createMockCaregiverPortalApi({ links: [] });
+    vi.spyOn(portalApi, "acceptInvitation").mockRejectedValue(new WaselCareApiError(status, code, "Refused"));
+    render(<CaregiverHome portalApi={portalApi} careApi={createMockCareApi()} />);
+    const form = await screen.findByRole("form", { name: "Accept an invitation" });
+    fireEvent.change(within(form).getByLabelText("Invitation code"), { target: { value: "some-code" } });
+    fireEvent.submit(form);
+    expect(await screen.findByText(title)).toBeInTheDocument();
+    expect(screen.queryByText("Invitation accepted")).not.toBeInTheDocument();
   });
 
   it("shows an empty state when nobody has shared access", async () => {
@@ -114,17 +135,49 @@ describe("abilitiesOf", () => {
   });
 });
 
-describe("createLiveSharingApi", () => {
-  function json(body: unknown, status = 200) {
-    return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-  }
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
 
+describe("createLiveCaregiverPortalApi", () => {
+  it("lists people by initials and accepts a code", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        json([
+          {
+            grant_id: "g1",
+            patient_id: "p1",
+            patient_initials: "S. T.",
+            relationship_label: "Mother",
+            permitted_actions: ["view_care_tasks"],
+            data_categories: ["care_tasks"],
+            valid_until: null,
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(json({ invitation: {}, grant: {} }));
+    const api = createLiveCaregiverPortalApi({ accessToken: "jwt_tok", activeRole: "caregiver" });
+
+    const [person] = await api.listMyPatients();
+    expect(person.patient_display_name).toBe("S. T. (Mother)");
+    expect(person.permitted_actions).toEqual(["view_care_tasks"]);
+    expect(new URL(fetchMock.mock.calls[0][0] as string).pathname).toMatch(/\/caregivers\/patients$/);
+
+    await api.acceptInvitation("a/b");
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(new URL(url).pathname).toMatch(/\/caregivers\/invitations\/a%2Fb\/accept$/);
+    expect(init.method).toBe("POST");
+  });
+});
+
+describe("createLiveSharingApi", () => {
   it("calls Member 1's grant endpoints and Member 2's invitation endpoint", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(json([]))
       .mockResolvedValueOnce(json({ id: "g1", status: "revoked" }))
-      .mockResolvedValueOnce(json({ id: "i1" }, 201))
+      .mockResolvedValueOnce(json({ invitation: { id: "i1" }, invitation_token: "t" }, 201))
       .mockResolvedValueOnce(json({ items: [], total: 0, limit: 20, offset: 0, has_more: false }));
     const api = createLiveSharingApi({ accessToken: "jwt_tok", activeRole: "patient" });
     const id = SYNTHETIC_PATIENT_IDS.patientId;
