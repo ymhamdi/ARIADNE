@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { createMockCoordinationApi } from "@/features/care-coordination";
 import {
@@ -243,6 +243,32 @@ describe("<DoctorPatientWorkspace />", () => {
       />,
     );
     expect(await screen.findByText("Care tasks are not shared with you")).toBeInTheDocument();
+  });
+
+  it("reloads the overview on return and keeps an unsigned note while other tabs are open", async () => {
+    const api = doctorApi();
+    const brief = buildSyntheticBriefs(NOW)[patientA];
+    const getBrief = vi.spyOn(api, "getBrief").mockResolvedValueOnce({ ...brief, active_medications: [] });
+    render(
+      <DoctorPatientWorkspace
+        patientId={patientA}
+        api={api}
+        coordinationApi={createMockCoordinationApi({ viewer: "clinician", now: () => NOW })}
+        conditionRenderers={{}}
+      />,
+    );
+    expect(await screen.findByText("No active medications recorded.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Consultation note" }));
+    fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Synthetic unsigned note" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    await waitFor(() => expect(screen.queryByText("No active medications recorded.")).not.toBeInTheDocument());
+    expect(getBrief).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("form", { name: "Clinical note" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Consultation note" }));
+    expect(screen.getByLabelText("Note")).toHaveValue("Synthetic unsigned note");
   });
 });
 

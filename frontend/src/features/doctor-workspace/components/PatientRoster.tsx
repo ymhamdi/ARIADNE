@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Alert, Badge, Card } from "@/components/ui";
-import { formatDateTime } from "@/features/care-coordination";
+import { formatDate, formatDateTime } from "@/features/care-coordination";
 import type { DoctorWorkspaceApi } from "@/features/doctor-workspace/api";
 import { apiErrorMessage } from "@/features/doctor-workspace/components/errors";
 import type { DoctorRosterDTO } from "@/features/doctor-workspace/types";
@@ -17,6 +17,8 @@ export interface PatientRosterProps {
 }
 
 const ROLE_LABELS: Record<string, string> = {
+  attending_clinician: "Attending clinician",
+  consultant: "Consultant",
   general_practitioner: "General practitioner",
   primary_clinician: "Primary clinician",
   primary_physician: "Primary physician",
@@ -73,8 +75,8 @@ export function PatientRoster({
                   {item.display_name ?? "Patient (profile not shared)"}
                 </Link>
                 <p className="text-xs text-slate-500">
-                  {ROLE_LABELS[item.relationship_role] ?? item.relationship_role}
-                  {item.date_of_birth ? ` · born ${item.date_of_birth}` : ""}
+                  {ROLE_LABELS[item.relationship_role] ?? item.relationship_role.replace(/_/g, " ")}
+                  {item.date_of_birth ? ` · born ${formatDate(item.date_of_birth)}` : ""}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -85,7 +87,9 @@ export function PatientRoster({
                   </Badge>
                 )}
                 {item.open_task_count !== null && (
-                  <Badge tone="info">{item.open_task_count} open tasks</Badge>
+                  <Badge tone="info">
+                    {item.open_task_count} open task{item.open_task_count === 1 ? "" : "s"}
+                  </Badge>
                 )}
                 {item.next_appointment_at && (
                   <span className="text-slate-600">Next visit {formatDateTime(item.next_appointment_at)}</span>
