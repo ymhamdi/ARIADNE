@@ -81,6 +81,7 @@ Cursor-based pagination is optional for high-volume timeline streams (`?before=<
 | `POST` | `/api/v1/prescriptions/{prescription_id}/dispense-events` | Pharmacist records partial or full `DispenseEvent` |
 | `POST` | `/api/v1/patients/{patient_id}/caregivers/invitations` | Invite caregiver with specific scopes & actions |
 | `POST` | `/api/v1/caregivers/invitations/{token}/accept` | Caregiver accepts invitation (creates scoped `PatientAccessGrant`) |
+| `GET` | `/api/v1/caregivers/patients` | `caregiver` only: people whose grant is active now (initials, allowed actions and categories) |
 
 ### Care Coordination & Professional Workspaces (Member 4)
 | Method | Path | Purpose |

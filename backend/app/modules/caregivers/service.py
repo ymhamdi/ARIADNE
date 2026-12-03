@@ -17,6 +17,7 @@ from app.modules.caregivers.schemas import (
     CaregiverInvitationCreatedDTO,
     CaregiverInvitationDTO,
     CaregiverInvitationStatus,
+    CaregiverPatientLinkDTO,
     CaregiverPatientSummaryDTO,
 )
 from app.modules.coordination.interfaces import CoordinationServiceProtocol
@@ -641,6 +642,67 @@ class CaregiverService:
             for cat in core_requested
             if bool(permitted_actions & action_map.get(cat, set()))
         }
+
+    def list_caregiver_patients(self, *, actor: ActorContext) -> list[CaregiverPatientLinkDTO]:
+        """Patients whose grant is active right now. Ended or revoked access drops out."""
+        if actor.active_role != ActorRole.CAREGIVER:
+            raise self._deny_role(
+                actor,
+                patient_id=None,
+                action="caregiver.patients.list",
+                resource_type="caregiver_patient_link",
+                resource_id=None,
+                message="Only an authenticated caregiver role can list delegated patients.",
+            )
+        now = utc_now()
+        invitations = (
+            self._db.execute(
+                select(CaregiverInvitation)
+                .where(
+                    CaregiverInvitation.accepted_by_user_id == actor.user_id,
+                    CaregiverInvitation.status == "accepted",
+                )
+                .order_by(CaregiverInvitation.accepted_at.desc())
+            )
+            .scalars()
+            .all()
+        )
+        links: list[CaregiverPatientLinkDTO] = []
+        for invitation in invitations:
+            grant = next(
+                (
+                    g
+                    for g in self._consent.list_patient_grants(
+                        invitation.patient_id, active_only=True
+                    )
+                    if g.id == invitation.grant_id and g.grantee_user_id == actor.user_id
+                ),
+                None,
+            )
+            if grant is None or (
+                grant.valid_until is not None and ensure_utc(grant.valid_until) <= now
+            ):
+                continue
+            links.append(
+                CaregiverPatientLinkDTO(
+                    grant_id=grant.id,
+                    patient_id=grant.patient_id,
+                    patient_initials=self._patient_core.get_patient_initials(grant.patient_id),
+                    relationship_label=invitation.relationship_label,
+                    permitted_actions=grant.permitted_actions,
+                    data_categories=grant.data_categories,
+                    valid_until=grant.valid_until,
+                )
+            )
+            self._record_audit(
+                actor,
+                patient_id=grant.patient_id,
+                action="caregiver.patients.list",
+                resource_type="caregiver_patient_link",
+                resource_id=str(grant.id),
+                purpose=AccessPurpose.CAREGIVER_SUPPORT,
+            )
+        return links
 
     def get_caregiver_patient_summary(
         self,

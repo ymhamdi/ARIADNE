@@ -9,6 +9,7 @@ from app.modules.caregivers.schemas import (
     CaregiverInvitationCreatedDTO,
     CaregiverInvitationDTO,
     CaregiverInvitationStatus,
+    CaregiverPatientLinkDTO,
     CaregiverPatientSummaryDTO,
 )
 from app.shared.enums import DataCategory
@@ -44,6 +45,9 @@ class CaregiverServiceProtocol(Protocol):
         actor: ActorContext,
     ) -> CaregiverInvitationAcceptResponseDTO:
         """Accept an invitation token and materialize an `iam.PatientAccessGrant`."""
+
+    def list_caregiver_patients(self, *, actor: ActorContext) -> list[CaregiverPatientLinkDTO]:
+        """List the patients whose accepted invitation still gives this caregiver access."""
 
     def get_caregiver_patient_summary(
         self,

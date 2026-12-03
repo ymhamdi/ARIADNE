@@ -61,6 +61,18 @@ class CaregiverInvitationAcceptResponseDTO(BaseDTO):
     grant: AccessGrantDTO
 
 
+class CaregiverPatientLinkDTO(_UtcDTO):
+    """One person who currently shares access with the signed-in caregiver. Initials only."""
+
+    grant_id: UUID
+    patient_id: UUID
+    patient_initials: str | None = None
+    relationship_label: str | None = None
+    permitted_actions: list[str]
+    data_categories: list[DataCategory]
+    valid_until: datetime | None = None
+
+
 class CaregiverPatientSummaryDTO(BaseDTO):
     patient_id: UUID
     patient_initials: str | None = None

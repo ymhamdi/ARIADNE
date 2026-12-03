@@ -12,6 +12,7 @@ from app.modules.caregivers.schemas import (
     CaregiverInvitationCreatedDTO,
     CaregiverInvitationDTO,
     CaregiverInvitationStatus,
+    CaregiverPatientLinkDTO,
     CaregiverPatientSummaryDTO,
 )
 from app.modules.caregivers.service import CaregiverService
@@ -71,6 +72,14 @@ def accept_caregiver_invitation(
     service: CaregiverService = Depends(get_caregiver_service),
 ) -> CaregiverInvitationAcceptResponseDTO:
     return service.accept_invitation(token, actor=actor)
+
+
+@router.get("/caregivers/patients", response_model=list[CaregiverPatientLinkDTO])
+def list_caregiver_patients(
+    actor: ActorContext = Depends(get_actor_context),
+    service: CaregiverService = Depends(get_caregiver_service),
+) -> list[CaregiverPatientLinkDTO]:
+    return service.list_caregiver_patients(actor=actor)
 
 
 @router.get(
