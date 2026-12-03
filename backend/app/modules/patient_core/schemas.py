@@ -96,6 +96,11 @@ class PatientClaimResponseDTO(BaseDTO):
     profile: PatientProfileDTO
 
 
+class PatientMeResponseDTO(BaseDTO):
+    patient: PatientDTO
+    profile: PatientProfileDTO | None = None
+
+
 class AllergyCreate(BaseDTO):
     substance: str = Field(min_length=1, max_length=200)
     reaction: str | None = Field(default=None, max_length=300)

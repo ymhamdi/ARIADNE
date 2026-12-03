@@ -32,11 +32,11 @@ export interface ApiClientContext {
 const DEFAULT_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000/api/v1";
 
-export async function apiRequest<T>(
+async function performApiFetch(
   path: string,
   options: RequestInit = {},
   ctx: ApiClientContext = {},
-): Promise<T> {
+): Promise<Response> {
   const headers = new Headers(options.headers);
   if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
@@ -83,8 +83,26 @@ export async function apiRequest<T>(
     );
   }
 
+  return response;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: RequestInit = {},
+  ctx: ApiClientContext = {},
+): Promise<T> {
+  const response = await performApiFetch(path, options, ctx);
   if (response.status === 204) {
     return undefined as T;
   }
   return (await response.json()) as T;
+}
+
+export async function apiBlobRequest(
+  path: string,
+  options: RequestInit = {},
+  ctx: ApiClientContext = {},
+): Promise<Blob> {
+  const response = await performApiFetch(path, options, ctx);
+  return response.blob();
 }

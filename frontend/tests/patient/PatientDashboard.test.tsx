@@ -165,4 +165,26 @@ describe("<PatientScope /> — patient ID resolution (D1)", () => {
     );
     expect(screen.getByText(`Patient ${PATIENT_ID}`)).toBeInTheDocument();
   });
+
+  it("lets a signed-in patient create their profile when missing_profile is returned", async () => {
+    const onCreateProfile = vi.fn().mockResolvedValue(undefined);
+    const onClaimProfile = vi.fn().mockResolvedValue(undefined);
+    render(
+      <PatientScope
+        resolution={{
+          status: "missing_profile",
+          defaultFirstName: "Samira",
+          defaultLastName: "Mansour",
+          onCreateProfile,
+          onClaimProfile,
+        }}
+      >
+        {(patientId) => <p>Patient {patientId}</p>}
+      </PatientScope>,
+    );
+
+    expect(screen.getByText("Set up your patient record")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Create my patient record" }));
+    expect(onCreateProfile).toHaveBeenCalledWith("Samira", "Mansour");
+  });
 });

@@ -3,7 +3,6 @@
 import time
 
 from app.ai.adapters.interfaces import DocumentVaultServiceProtocol
-from app.ai.adapters.mock_services import MockDocumentVaultService
 from app.ai.document_intelligence.pipeline import DocumentIntelligencePipeline
 from app.ai.gateway.providers import get_model_gateway
 from app.ai.rag.retriever import invalidate_patient_rag_cache
@@ -12,6 +11,10 @@ from app.core.db import get_session_factory
 from app.core.logging import configure_logging, get_logger
 from app.events.bus import EventBusProtocol, get_event_bus
 from app.events.schemas import DomainEvent
+from app.modules.audit.service import AuditService
+from app.modules.documents.service import DocumentVaultService
+from app.modules.documents.storage import ObjectStorageProtocol
+from app.workers.document_vault_adapter import LiveDocumentVaultAdapter
 
 logger = get_logger(__name__)
 
@@ -43,15 +46,23 @@ def run_once(
     *,
     vault_service: DocumentVaultServiceProtocol | None = None,
     event_bus: EventBusProtocol | None = None,
+    storage: ObjectStorageProtocol | None = None,
 ) -> bool:
     """Poll and process at most one queued DocumentProcessingJob."""
     bus = event_bus or get_event_bus()
     register_ai_event_handlers(bus)
-    vault = vault_service or MockDocumentVaultService()
     gateway = get_model_gateway()
     session_factory = get_session_factory()
 
     with session_factory() as db:
+        vault = vault_service or LiveDocumentVaultAdapter(
+            DocumentVaultService(
+                db,
+                audit_service=AuditService(db),
+                event_bus=bus,
+                storage=storage,
+            )
+        )
         pipeline = DocumentIntelligencePipeline(
             db,
             vault_service=vault,
@@ -69,14 +80,13 @@ def main() -> None:
     configure_logging(settings.log_level)
     bus = get_event_bus()
     register_ai_event_handlers(bus)
-    vault = MockDocumentVaultService()
     logger.info(
-        "WaselCare Document Intelligence worker started. Provider=%s",
+        "WaselCare Document Intelligence worker started (live vault). Provider=%s",
         settings.llm_provider,
     )
     while True:
         try:
-            processed = run_once(vault_service=vault, event_bus=bus)
+            processed = run_once(event_bus=bus)
             if not processed:
                 time.sleep(5)
         except KeyboardInterrupt:

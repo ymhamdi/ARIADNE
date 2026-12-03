@@ -1,6 +1,5 @@
 import type {
   DocumentType,
-  FactCategory,
   FactValue,
   ProcessingJobStatus,
 } from "@/features/document-vault/types";
@@ -32,16 +31,21 @@ export function isProcessing(status: ProcessingJobStatus): boolean {
   return status === "queued" || status === "processing";
 }
 
-const FACT_CATEGORY_LABELS: Record<FactCategory, string> = {
+const FACT_CATEGORY_LABELS: Record<string, string> = {
   allergy: "Allergy",
+  allergies: "Allergy",
   medication: "Medication",
+  medications: "Medication",
   condition: "Health condition",
+  general_conditions: "Health condition",
   observation: "Measurement",
+  observations: "Measurement",
   follow_up: "Follow-up instruction",
+  care_tasks: "Follow-up instruction",
 };
 
 export function factCategoryLabel(category: string): string {
-  return FACT_CATEGORY_LABELS[category as FactCategory] ?? humanize(category);
+  return FACT_CATEGORY_LABELS[category] ?? humanize(category);
 }
 
 export function humanize(key: string): string {

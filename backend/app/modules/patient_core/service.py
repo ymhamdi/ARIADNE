@@ -45,6 +45,7 @@ from app.modules.patient_core.schemas import (
     PatientCreateResponseDTO,
     PatientDTO,
     PatientIdentifierDTO,
+    PatientMeResponseDTO,
     PatientProfileDTO,
     PatientProfileUpdate,
     PatientSummaryDTO,
@@ -286,6 +287,44 @@ class PatientCoreService:
     # ------------------------------------------------------------------
     # Patient registration & claiming
     # ------------------------------------------------------------------
+
+    def get_my_patient(self, *, actor: ActorContext) -> PatientMeResponseDTO:
+        """Resolve the authenticated patient's own longitudinal `Patient` record."""
+        if actor.active_role != ActorRole.PATIENT:
+            raise WaselCareError(
+                status_code=403,
+                code=ErrorCode.ACCESS_DENIED_ROLE,
+                message="Active role must be patient to look up your own patient record.",
+            )
+
+        stmt = (
+            select(Patient)
+            .options(selectinload(Patient.profile))
+            .where(Patient.user_id == actor.user_id)
+        )
+        patient = self._db.execute(stmt).scalar_one_or_none()
+        if patient is None:
+            raise WaselCareError(
+                status_code=404,
+                code=ErrorCode.RESOURCE_NOT_FOUND,
+                message="No patient record is linked to this account yet.",
+            )
+
+        self._record_audit(
+            actor,
+            patient_id=patient.id,
+            action="patient.me.read",
+            resource_type="patient",
+            resource_id=str(patient.id),
+        )
+        return PatientMeResponseDTO(
+            patient=PatientDTO.model_validate(patient),
+            profile=(
+                PatientProfileDTO.model_validate(patient.profile)
+                if patient.profile is not None
+                else None
+            ),
+        )
 
     def create_patient(
         self,

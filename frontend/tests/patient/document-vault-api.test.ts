@@ -90,12 +90,59 @@ describe("createLiveDocumentVaultApi", () => {
     });
   });
 
-  it("cannot open original files yet and makes no request (D7)", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch");
+  it("downloads original files as an authenticated Blob (D7)", async () => {
+    const sampleBlob = new Blob(["%PDF-1.4"], { type: "application/pdf" });
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(sampleBlob, { status: 200 }));
     const api = createLiveDocumentVaultApi(CTX);
-    expect(api.canOpenOriginal).toBe(false);
-    await expect(api.openOriginal("doc-1")).rejects.toMatchObject({ code: "CLIENT_PREVIEW_UNAVAILABLE" });
-    expect(fetchMock).not.toHaveBeenCalled();
+
+    expect(api.canOpenOriginal).toBe(true);
+    const result = await api.openOriginal("doc-1");
+    expect(result).toBeInstanceOf(Blob);
+
+    const { url, init, headers } = lastCall(fetchMock);
+    expect(url.pathname).toMatch(/\/documents\/doc-1\/download$/);
+    expect(init.method).toBe("GET");
+    expect(headers.get("Authorization")).toBe("Bearer jwt_tok");
+    expect(headers.get("X-Active-Role")).toBe("patient");
+  });
+
+  it("normalizes backend latest_job status and section_label fields", async () => {
+    const docs = buildSyntheticDocuments().map(({ job_status, ...rest }) => ({
+      ...rest,
+      latest_job: { status: job_status },
+    }));
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(json(docs))
+      .mockResolvedValueOnce(
+        json([
+          {
+            id: "f1",
+            document_id: "d1",
+            job_id: "j1",
+            fact_category: "allergies",
+            field_path: "allergies[0]",
+            extracted_value_json: { substance: "Penicillin" },
+            confidence: null,
+            review_status: "ai_extracted",
+            source_reference: {
+              document_id: "d1",
+              page_number: 2,
+              section_label: "Allergies",
+              text_span: "Penicillin rash",
+            },
+          },
+        ]),
+      );
+
+    const api = createLiveDocumentVaultApi(CTX);
+    const list = await api.listDocuments(PATIENT_ID);
+    expect(list[0].job_status).toBe(buildSyntheticDocuments()[0].job_status);
+
+    const facts = await api.listExtractions("d1");
+    expect(facts[0].confidence).toBe(0);
+    expect(facts[0].source_reference?.section).toBe("Allergies");
   });
 });
 

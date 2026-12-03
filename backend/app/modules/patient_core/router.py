@@ -26,6 +26,7 @@ from app.modules.patient_core.schemas import (
     PatientClaimResponseDTO,
     PatientCreateRequest,
     PatientCreateResponseDTO,
+    PatientMeResponseDTO,
     PatientProfileDTO,
     PatientProfileUpdate,
     PatientSummaryDTO,
@@ -55,6 +56,14 @@ def claim_provisional_patient(
     service: PatientCoreService = Depends(get_patient_core_service),
 ) -> PatientClaimResponseDTO:
     return service.claim_provisional_patient(payload, actor=actor)
+
+
+@router.get("/patients/me", response_model=PatientMeResponseDTO)
+def get_my_patient(
+    actor: ActorContext = Depends(get_actor_context),
+    service: PatientCoreService = Depends(get_patient_core_service),
+) -> PatientMeResponseDTO:
+    return service.get_my_patient(actor=actor)
 
 
 @router.get("/patients/{patient_id}/summary", response_model=PatientSummaryDTO)

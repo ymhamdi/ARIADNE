@@ -13,6 +13,7 @@ from app.ai import models as ai_models  # noqa: F401
 from app.modules.audit import models as audit_models  # noqa: F401
 from app.modules.condition_registry import models as condition_registry_models  # noqa: F401
 from app.modules.coordination import models as coordination_models  # noqa: F401
+from app.modules.documents import models as documents_models  # noqa: F401
 from app.modules.organizations import models as org_models  # noqa: F401
 from app.modules.patient_core import models as patient_core_models  # noqa: F401
 from app.security import models as security_models  # noqa: F401
