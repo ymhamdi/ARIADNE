@@ -91,15 +91,19 @@ describe("createLiveDocumentVaultApi", () => {
   });
 
   it("downloads original files as an authenticated Blob (D7)", async () => {
-    const sampleBlob = new Blob(["%PDF-1.4"], { type: "application/pdf" });
+    // Plain bytes, as from the server: on Node 22 `Response` does not recognise jsdom's `Blob` and
+    // would send the text "[object Blob]" instead.
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(new Response(sampleBlob, { status: 200 }));
+      .mockResolvedValueOnce(
+        new Response("%PDF-1.4", { status: 200, headers: { "Content-Type": "application/pdf" } }),
+      );
     const api = createLiveDocumentVaultApi(CTX);
 
     expect(api.canOpenOriginal).toBe(true);
     const result = await api.openOriginal("doc-1");
-    expect(result).toBeInstanceOf(Blob);
+    expect(result.type).toBe("application/pdf");
+    expect(await result.text()).toBe("%PDF-1.4");
 
     const { url, init, headers } = lastCall(fetchMock);
     expect(url.pathname).toMatch(/\/documents\/doc-1\/download$/);
