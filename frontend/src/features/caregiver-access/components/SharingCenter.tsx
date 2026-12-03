@@ -33,7 +33,6 @@ const ROLE_LABELS: Record<string, string> = {
   caregiver: "A caregiver",
   clinician: "A clinician",
   pharmacist: "A pharmacist",
-  patient: "You",
   clinic_staff: "Clinic staff",
   admin: "An administrator",
 };
@@ -135,6 +134,7 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
 
         <aside className="lg:col-span-5">
           <Panel id="access-history" eyebrow="Transparency" title="Recent access to your record">
+            <p className="mb-4 text-xs text-stone-500">Your own visits are not listed.</p>
             {history.status === "loading" && (
               <p role="status" className="text-sm text-stone-500">
                 Loading recent access…
@@ -143,9 +143,9 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
             {history.status === "error" && <ErrorBlock error={history.error} onRetry={retryHistory} />}
             {history.status === "ready" &&
               (history.data.length === 0 ? (
-                <p className="text-sm text-stone-600">Nobody has opened your record yet.</p>
+                <p className="text-sm text-stone-600">Nobody else has opened your record recently.</p>
               ) : (
-                <ol aria-label="Recent access" className="space-y-3">
+                <ol aria-label="Recent access by other people" className="space-y-3">
                   {history.data.map((e) => (
                     <li key={e.id} className="flex gap-3 text-sm">
                       <span
