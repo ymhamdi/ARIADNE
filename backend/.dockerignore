@@ -1,0 +1,12 @@
+# Built on the host: a Windows or macOS copy must never reach the Linux image.
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+# Private data and secrets stay out of images.
+storage/
+.env
+*.db
