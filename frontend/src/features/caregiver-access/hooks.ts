@@ -27,7 +27,11 @@ export function useSharingApi(): SharingApi {
 }
 
 export function useCaregiverPortalApi(): CaregiverPortalApi {
-  return useMemo(() => (USE_MOCKS ? createMockCaregiverPortalApi() : createLiveCaregiverPortalApi()), []);
+  const { getApiContext } = useAuth();
+  return useMemo(
+    () => (USE_MOCKS ? createMockCaregiverPortalApi() : createLiveCaregiverPortalApi(getApiContext())),
+    [getApiContext],
+  );
 }
 
 export type Loadable<T> =
@@ -59,7 +63,7 @@ function useLoadable<T>(load: () => Promise<T>) {
   return { state, setState, retry };
 }
 
-/** Patient side: caregiver grants, invitations sent in this session, and recent access. */
+/** Patient side: caregiver grants, invitations created in this session, and recent access. */
 export function useSharing(api: SharingApi, patientId: string) {
   const loadGrants = useCallback(
     async () => (await api.listGrants(patientId)).filter((g) => g.grant_type === "caregiver_delegation"),
@@ -68,7 +72,7 @@ export function useSharing(api: SharingApi, patientId: string) {
   const loadHistory = useCallback(() => api.listAccessHistory(patientId, 20), [api, patientId]);
   const grants = useLoadable<AccessGrantDTO[]>(loadGrants);
   const history = useLoadable<AccessEventDTO[]>(loadHistory);
-  /** No endpoint lists pending invitations yet (A3), so only those sent now are shown. */
+  /** No endpoint lists pending invitations yet, so only those created now are shown. */
   const [invitations, setInvitations] = useState<CaregiverInvitationDTO[]>([]);
   const setGrants = grants.setState;
 
@@ -86,7 +90,7 @@ export function useSharing(api: SharingApi, patientId: string) {
   const invite = useCallback(
     async (body: CaregiverInvitationCreate) => {
       const created = await api.inviteCaregiver(patientId, body);
-      setInvitations((list) => [created, ...list]);
+      setInvitations((list) => [created.invitation, ...list]);
       return created;
     },
     [api, patientId],

@@ -9,7 +9,7 @@ import { CAREGIVER_ACTIONS } from "@/features/caregiver-access/permissions";
 import type {
   AccessEventDTO,
   AccessGrantDTO,
-  CaregiverInvitationDTO,
+  CaregiverInvitationCreatedDTO,
   CaregiverPatientLinkDTO,
 } from "@/features/caregiver-access/types";
 
@@ -22,6 +22,9 @@ export const SYNTHETIC_CAREGIVER_IDS = {
   caregiverUser: "00000000-0000-4000-8000-00000000cc01",
   formerCaregiverUser: "00000000-0000-4000-8000-00000000cc02",
 } as const;
+
+/** Accepted by the mock caregiver portal. Not a real code. */
+export const SYNTHETIC_INVITATION_CODE = "synthetic-invitation-code";
 
 function iso(now: Date, days: number): string {
   return new Date(now.getTime() + days * DAY_MS).toISOString();
@@ -147,17 +150,18 @@ export function createMockSharingApi(options: MockSharingOptions = {}): SharingA
         throw new WaselCareApiError(422, "VALIDATION_ERROR", "The end date must be in the future.");
       }
       counter += 1;
-      const invitation: CaregiverInvitationDTO = {
+      const invitation: CaregiverInvitationCreatedDTO["invitation"] = {
         id: `00000000-0000-4000-8000-00000000b1${counter.toString(16).padStart(2, "0")}`,
         patient_id: patientId,
         invited_contact: body.invited_contact.trim(),
         requested_actions: [...body.requested_actions],
         requested_categories: [...body.requested_categories],
         valid_until: body.valid_until,
+        expires_at: iso(now(), 7),
         status: "pending",
         created_at: now().toISOString(),
       };
-      return invitation;
+      return { invitation, invitation_token: `${SYNTHETIC_INVITATION_CODE}-${counter}` };
     },
     async listAccessHistory(patientId, limit = 20) {
       assertPatient(patientId);
@@ -184,15 +188,26 @@ export function buildSyntheticCaregiverLinks(now: Date = new Date()): CaregiverP
 }
 
 export function createMockCaregiverPortalApi(
-  options: { links?: CaregiverPatientLinkDTO[]; now?: () => Date } = {},
+  options: {
+    links?: CaregiverPatientLinkDTO[];
+    /** What accepting a synthetic code adds to the list. */
+    invited?: CaregiverPatientLinkDTO;
+    now?: () => Date;
+  } = {},
 ): CaregiverPortalApi {
   const now = options.now ?? (() => new Date());
-  const links = options.links ?? buildSyntheticCaregiverLinks(now());
+  const links = [...(options.links ?? buildSyntheticCaregiverLinks(now()))];
   return {
     isMock: true,
-    canListPatients: true,
     async listMyPatients() {
       return links.map((l) => ({ ...l }));
+    },
+    async acceptInvitation(code) {
+      if (!code.startsWith(SYNTHETIC_INVITATION_CODE)) {
+        throw new WaselCareApiError(404, "RESOURCE_NOT_FOUND", "MOCK_ADAPTER: unknown invitation code.");
+      }
+      const added = options.invited ?? buildSyntheticCaregiverLinks(now())[0];
+      if (!links.some((l) => l.grant_id === added.grant_id)) links.push(added);
     },
   };
 }

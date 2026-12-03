@@ -9,6 +9,7 @@ import {
   createMockSharingApi,
   describeActions,
   SharingCenter,
+  SYNTHETIC_INVITATION_CODE,
   type SharingApi,
 } from "@/features/caregiver-access";
 
@@ -93,9 +94,9 @@ describe("<SharingCenter /> — inviting", () => {
     });
     fireEvent.click(within(form).getByLabelText(/See your upcoming appointments/));
     fireEvent.click(within(form).getByLabelText("1 week"));
-    fireEvent.click(within(form).getByRole("button", { name: "Send invitation" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Create invitation" }));
 
-    expect(await screen.findByText("Invitation sent")).toBeInTheDocument();
+    expect(await screen.findByText("Invitation created")).toBeInTheDocument();
     const [, body] = spy.mock.calls[0];
     expect(body.invited_contact).toBe("helper@example.org");
     expect(body.requested_actions).toEqual(["view_appointments"]);
@@ -105,6 +106,29 @@ describe("<SharingCenter /> — inviting", () => {
     expect(days).toBeLessThan(7.1);
     expect(screen.getByText("helper@example.org")).toBeInTheDocument();
     expect(screen.getByText(/Waiting for them to accept/)).toBeInTheDocument();
+  });
+
+  it("shows the one-time code to hand over, and hides it when the next invitation starts", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    await renderPage();
+    const form = screen.getByRole("form", { name: "Invite a caregiver" });
+    fireEvent.change(within(form).getByLabelText("Their email or phone number"), {
+      target: { value: "helper@example.org" },
+    });
+    fireEvent.click(within(form).getByLabelText(/See your upcoming appointments/));
+    fireEvent.click(within(form).getByRole("button", { name: "Create invitation" }));
+
+    const code = (await screen.findByLabelText("Invitation code")).textContent;
+    expect(code).toContain(SYNTHETIC_INVITATION_CODE);
+    expect(screen.getByText(/ARIADNE does not send it/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(code);
+
+    fireEvent.submit(form);
+    expect(screen.queryByLabelText("Invitation code")).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
   it("asks for a contact and at least one permission before sending", async () => {
@@ -129,9 +153,9 @@ describe("<SharingCenter /> — inviting", () => {
     const form = screen.getByRole("form", { name: "Invite a caregiver" });
     fireEvent.change(within(form).getByLabelText("Their email or phone number"), { target: { value: "a@example.org" } });
     fireEvent.click(within(form).getByLabelText(/See your care tasks/));
-    fireEvent.click(within(form).getByRole("button", { name: "Send invitation" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Create invitation" }));
     expect(await screen.findByText("Not found")).toBeInTheDocument();
-    expect(screen.queryByText("Invitation sent")).not.toBeInTheDocument();
+    expect(screen.queryByText("Invitation created")).not.toBeInTheDocument();
   });
 });
 

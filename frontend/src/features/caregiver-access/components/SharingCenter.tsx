@@ -109,7 +109,7 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
           {invitations.length > 0 && (
             <section aria-labelledby="invitations-heading" className="space-y-3">
               <h2 id="invitations-heading" className="text-sm font-semibold text-stone-700">
-                Invitations sent just now
+                Invitations created just now
               </h2>
               <ul className="space-y-2">
                 {invitations.map((inv) => (
@@ -118,7 +118,8 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
                     <div>
                       <p className="font-medium text-stone-900">{inv.invited_contact}</p>
                       <p className="text-xs text-stone-500">
-                        Waiting for them to accept · until {formatDateOnly(inv.valid_until)} ·{" "}
+                        Waiting for them to accept ·{" "}
+                        {inv.valid_until && `access until ${formatDateOnly(inv.valid_until)} · `}
                         {describeActions(inv.requested_actions).join(", ")}
                       </p>
                     </div>

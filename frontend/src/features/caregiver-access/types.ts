@@ -3,9 +3,9 @@
  *
  * - `AccessGrantDTO` mirrors Member 1's `backend/app/security/schemas.py` (implemented on `dev`).
  * - `AccessEventDTO` mirrors Member 1's `AuditEventDTO` from `GET /patients/{id}/access-history`.
- * - Invitation shapes are PROVISIONAL: Member 2's `caregivers` module is not built yet. Field
- *   names follow `CaregiverInvitation` in docs/contracts/data-dictionary.md §5 (A3).
- * - `CaregiverPatientLinkDTO` is PROVISIONAL and has no endpoint yet (D2).
+ * - Invitation shapes mirror Member 2's `backend/app/modules/caregivers/schemas.py`.
+ * - `CaregiverPatientLinkDTO` is the view model of `GET /caregivers/patients`. The backend sends
+ *   initials only, so the live adapter builds `patient_display_name` from them.
  */
 import type { AccessPurpose, ActorRole, DataCategory, GrantType } from "@/lib/types/contracts";
 
@@ -44,7 +44,7 @@ export interface AccessEventDTO {
   created_at: string;
 }
 
-/** PROVISIONAL body of `POST /patients/{patient_id}/caregivers/invitations` (A3). */
+/** Body of `POST /patients/{patient_id}/caregivers/invitations`. */
 export interface CaregiverInvitationCreate {
   invited_contact: string;
   requested_actions: string[];
@@ -52,22 +52,39 @@ export interface CaregiverInvitationCreate {
   valid_until: string;
 }
 
-/** PROVISIONAL response of the invitation endpoint (A3). */
+/** The invitation record. It never contains the one-time code. */
 export interface CaregiverInvitationDTO {
   id: string;
   patient_id: string;
   invited_contact: string;
   requested_actions: string[];
   requested_categories: DataCategory[];
-  valid_until: string;
+  /** When the access itself ends. */
+  valid_until: string | null;
+  /** Last moment the invitation code can be used. */
+  expires_at: string;
   status: "pending" | "accepted" | "expired" | "revoked";
   created_at: string;
 }
 
-/**
- * PROVISIONAL (D2): what a signed-in caregiver needs to know about each patient who shared
- * access with them. No endpoint returns this yet.
- */
+/** Response of the invitation endpoint: the one-time code is returned here and never again. */
+export interface CaregiverInvitationCreatedDTO {
+  invitation: CaregiverInvitationDTO;
+  invitation_token: string;
+}
+
+/** One entry of `GET /caregivers/patients`: only grants that are active now, initials only. */
+export interface CaregiverPatientLinkResponse {
+  grant_id: string;
+  patient_id: string;
+  patient_initials: string | null;
+  relationship_label: string | null;
+  permitted_actions: string[];
+  data_categories: DataCategory[];
+  valid_until: string | null;
+}
+
+/** What a signed-in caregiver sees about each person who shared access with them. */
 export interface CaregiverPatientLinkDTO {
   grant_id: string;
   patient_id: string;
