@@ -90,7 +90,7 @@ Branch `feat/m4-youssef-care-coordination` (2026-12-02).
 | `CoordinationServiceProtocol` | Implemented, tested | `list_patient_care_tasks`, idempotent `create_care_task_from_followup`, `detect_overdue_tasks`, `list_upcoming_appointments`, `record_test_result`. |
 | Overdue → `status_unknown` | Implemented, tested | System-only status, audited (`care_task.flag_status_unknown`), never "missed"/"non-compliant"; re-opening needs a new future `due_at`. |
 | `CareTaskCreated` event | Implemented, tested | Payload = contract identifiers only (no title/description). |
-| Reminder queue (`Notification`) | Implemented, tested (queue only) | Queued 24 h before `due_at`, cancelled on completion, moved on reschedule. When a task becomes `status_unknown` (branch `feat/m4-youssef-coordination-notifications`): the stale reminder is cancelled, the authoring clinician gets `care_task_status_unknown`, the patient (if they have a login) gets `care_task_confirm_outcome` — once per flag. `sweep_overdue_tasks()` flags all patients for a scheduled job. `DocumentProcessingFailed` → `document_needs_manual_review` for the uploader (idempotent). Templates and their safe wording live in `coordination/notifications.py`. **No delivery worker** yet. 5 tests in `test_notifications.py`. |
+| Reminder queue (`Notification`) | Implemented, tested (queue only) | Queued 24 h before `due_at`, cancelled on completion, moved on reschedule. When a task becomes `status_unknown` (branch `feat/m4-youssef-coordination-notifications`): the stale reminder is cancelled, the authoring clinician gets `care_task_status_unknown`, the patient (if they have a login) gets `care_task_confirm_outcome` — once per flag. `sweep_overdue_tasks()` flags all patients; `python -m app.modules.coordination.jobs --once` (or `--interval 3600`) runs it from a scheduler (branch `feat/m4-youssef-overdue-sweep-job`, 3 tests in `test_jobs.py`). `DocumentProcessingFailed` → `document_needs_manual_review` for the uploader (idempotent). Templates and their safe wording live in `coordination/notifications.py`. **No delivery worker** yet. 5 tests in `test_notifications.py`. |
 | Test orders (`TestOrderReference`) | Service-level only | Creating an order also creates a `lab_test` task; `record_test_result` closes it. No REST endpoint (contract proposal below). |
 | Patient Core dependency | **MOCK_ADAPTER** | `coordination/mocks.py` until Member 2 merges `PatientCoreService`. |
 | Reusable task board UI (`features/care-coordination`) | Implemented, tested with mock adapter | `<CareTaskBoard />`, `<CareTaskForm />`, live + mock API adapters. `vitest` 8 tests in `tests/professional/CareTaskBoard.test.tsx`. |
@@ -107,12 +107,12 @@ Branch `feat/m4-youssef-care-coordination` (2026-12-02).
 | Create appointment | ✅ needs `appointments` | ✅ needs `appointments` | 403 role | 403 role | 403 role |
 | Read appointments | ✅ | ✅ | ✅ | `appointments` + `view_appointments` | 403 scope |
 
-### Hand-offs for Member 1 (not done in this branch — files owned by Member 1)
-1. Mount the router: `api_v1_router.include_router(coordination_router)` in `app/api/v1/router.py`.
-2. Alembic revision for the `coordination` schema (6 tables) and import `app.modules.coordination.models` in `alembic/env.py`.
-3. Caregiver action vocabulary used by this module: `view_care_tasks`, `manage_care_tasks`, `view_appointments` (please list them where grant actions are documented).
-4. Call `app.modules.coordination.events.register_coordination_event_handlers(bus)` at start-up (next to Member 2's `register_patient_core_event_handlers`).
-5. Schedule `CoordinationService.sweep_overdue_tasks()` (e.g. hourly) in the worker runner, so clinicians are told about unknown follow-ups even when nobody opens the list.
+### Hand-offs for Member 1 (files owned by Member 1)
+1. ~~Mount the router~~ — done on `dev` (`app/api/v1/router.py`).
+2. ~~Alembic revision for the `coordination` schema~~ — done (`0002_phase3_core_coord_ai`).
+3. **Open.** Caregiver action vocabulary used by this module: `view_care_tasks`, `manage_care_tasks`, `view_appointments`. Member 3's caregiver UI already sends these (their open question A2), but `consent-and-permissions.md` / ADR-003 still list `view_appointments` + `manage_reminders`. Please make the docs match.
+4. ~~Register `register_coordination_event_handlers(bus)` at start-up~~ — done (`app/main.py`).
+5. **Open.** Run the overdue sweep on a schedule: add a service to `docker-compose.yml` with `command: python -m app.modules.coordination.jobs --interval 3600` (same image and env as the backend), or call `app.modules.coordination.jobs.run_overdue_sweep()` from the worker loop.
 
 ### Contract change proposals
 - `GET/POST /api/v1/patients/{patient_id}/test-orders` and `POST /api/v1/test-orders/{id}/result` (service methods exist; REST waits for agreement).
