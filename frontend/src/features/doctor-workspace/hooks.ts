@@ -14,10 +14,15 @@ import { useAuth } from "@/lib/auth/auth-context";
 export const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
 
 export function useDoctorWorkspaceApi(): DoctorWorkspaceApi {
-  const { getApiContext } = useAuth();
+  const { getApiContext, user, workspace } = useAuth();
+  const prescriberName = user?.display_name ?? null;
+  const { organizationName } = workspace;
   return useMemo(
-    () => (USE_MOCKS ? createMockDoctorWorkspaceApi() : createLiveDoctorWorkspaceApi(getApiContext())),
-    [getApiContext],
+    () =>
+      USE_MOCKS
+        ? createMockDoctorWorkspaceApi()
+        : createLiveDoctorWorkspaceApi(getApiContext(), { prescriberName, organizationName }),
+    [getApiContext, prescriberName, organizationName],
   );
 }
 

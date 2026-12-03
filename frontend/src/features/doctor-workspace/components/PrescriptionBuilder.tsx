@@ -6,7 +6,8 @@ import type { DoctorWorkspaceApi } from "@/features/doctor-workspace/api";
 import { apiErrorMessage } from "@/features/doctor-workspace/components/errors";
 import type {
   AllergyRef,
-  PrescriptionIssuedDTO,
+  PrescriptionCreatedDTO,
+  PrescriptionDTO,
   PrescriptionLineCreate,
   Route,
 } from "@/features/doctor-workspace/types";
@@ -18,7 +19,8 @@ export interface PrescriptionBuilderProps {
   allergies?: AllergyRef[] | null;
   encounterId?: string | null;
   now?: () => Date;
-  onIssued?: (prescription: PrescriptionIssuedDTO) => void;
+  /** The verification code is deliberately not passed on: it is shown once, here. */
+  onIssued?: (prescription: PrescriptionDTO) => void;
 }
 
 interface LineDraft {
@@ -91,7 +93,8 @@ export function PrescriptionBuilder({
   const [errors, setErrors] = useState<string[]>([]);
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [issued, setIssued] = useState<PrescriptionIssuedDTO | null>(null);
+  const [issued, setIssued] = useState<PrescriptionCreatedDTO | null>(null);
+  const [copied, setCopied] = useState<"code" | "number" | null>(null);
 
   const allergyMatches = useMemo(() => {
     if (!allergies?.length) return [];
@@ -153,7 +156,7 @@ export function PrescriptionBuilder({
         lines: payloadLines,
       });
       setIssued(result);
-      onIssued?.(result);
+      onIssued?.(result.prescription);
     } catch (err) {
       setServerError(apiErrorMessage(err, "The prescription could not be issued."));
     } finally {
@@ -163,33 +166,73 @@ export function PrescriptionBuilder({
 
   function reset() {
     setIssued(null);
+    setCopied(null);
     setLines([emptyLine()]);
     setConfirmed(false);
     setErrors([]);
   }
 
+  async function copy(what: "code" | "number", text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(what);
+    } catch {
+      setCopied(null); // Clipboard blocked: the text stays selectable on screen.
+    }
+  }
+
   if (issued) {
+    const { prescription, verification_code: code } = issued;
     return (
       <Card title="Prescription signed" action={<Badge tone="success">Signed</Badge>}>
-        <Alert tone="success" title="Give this verification code to the patient">
-          <p className="mt-1 font-mono text-2xl tracking-widest" aria-label="Verification code">
-            {issued.verification_code}
-          </p>
-          <p className="mt-1 text-xs">
-            It is shown only once. The pharmacy needs it with the prescription number to dispense.
+        <Alert tone="success" title="Give the patient both the number and the code">
+          <dl className="mt-1 space-y-2">
+            <div>
+              <dt className="text-xs">Prescription number</dt>
+              <dd
+                className="select-all break-all rounded-md bg-white/70 px-2 py-1 font-mono text-base"
+                aria-label="Prescription number"
+              >
+                {prescription.id}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs">Verification code (capital and small letters matter)</dt>
+              <dd
+                className="select-all break-all rounded-md bg-white/70 px-2 py-1 font-mono text-base"
+                aria-label="Verification code"
+              >
+                {code}
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-2 text-xs">
+            The code is shown only once. The pharmacy needs both to dispense.
           </p>
         </Alert>
-        <p className="mt-3 text-xs text-slate-500">Prescription number: {issued.id}</p>
-        <ul className="mt-2 list-disc pl-5 text-sm">
-          {issued.lines.map((l) => (
+        <ul aria-label="Prescribed lines" className="mt-3 list-disc pl-5 text-sm">
+          {prescription.lines.map((l) => (
             <li key={l.id}>
-              {l.drug_name} {l.dose_text} · {l.frequency} · qty {l.prescribed_quantity}
+              {[`${l.drug_name} ${l.dose_text}`, l.frequency, `qty ${l.prescribed_quantity}`]
+                .filter(Boolean)
+                .join(" · ")}
             </li>
           ))}
         </ul>
-        <Button className="mt-4" variant="secondary" onClick={reset}>
-          Write another prescription
-        </Button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" onClick={() => copy("number", prescription.id)}>
+            {copied === "number" ? "Number copied" : "Copy number"}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => copy("code", code)}>
+            {copied === "code" ? "Code copied" : "Copy code"}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => window.print()}>
+            Print
+          </Button>
+          <Button variant="ghost" size="sm" onClick={reset}>
+            Write another prescription
+          </Button>
+        </div>
       </Card>
     );
   }
@@ -226,6 +269,7 @@ export function PrescriptionBuilder({
                   Medicine
                   <input
                     className={FIELD}
+                    maxLength={200}
                     value={line.drug_name}
                     onChange={(e) => patch(line.key, { drug_name: e.target.value })}
                   />
@@ -234,6 +278,7 @@ export function PrescriptionBuilder({
                   Dose
                   <input
                     className={FIELD}
+                    maxLength={120}
                     value={line.dose_text}
                     onChange={(e) => patch(line.key, { dose_text: e.target.value })}
                   />
@@ -256,6 +301,7 @@ export function PrescriptionBuilder({
                   Frequency
                   <input
                     className={FIELD}
+                    maxLength={120}
                     value={line.frequency}
                     onChange={(e) => patch(line.key, { frequency: e.target.value })}
                   />
@@ -273,6 +319,7 @@ export function PrescriptionBuilder({
                   Duration (optional)
                   <input
                     className={FIELD}
+                    maxLength={120}
                     value={line.duration_text}
                     onChange={(e) => patch(line.key, { duration_text: e.target.value })}
                   />
@@ -281,6 +328,7 @@ export function PrescriptionBuilder({
                   Instructions (optional)
                   <input
                     className={FIELD}
+                    maxLength={1000}
                     value={line.instructions}
                     onChange={(e) => patch(line.key, { instructions: e.target.value })}
                   />

@@ -10,7 +10,7 @@ import type { DoctorWorkspaceApi } from "@/features/doctor-workspace/api";
 import type {
   DoctorPatientBriefDTO,
   DoctorRosterDTO,
-  PrescriptionIssuedDTO,
+  PrescriptionCreatedDTO,
 } from "@/features/doctor-workspace/types";
 
 export const MOCK_ADAPTER = true;
@@ -218,15 +218,40 @@ export function createMockDoctorWorkspaceApi(options: MockDoctorOptions = {}): D
         ai_generation_id: null,
       };
     },
-    async issuePrescription(patientId, body): Promise<PrescriptionIssuedDTO> {
+    async issuePrescription(patientId, body): Promise<PrescriptionCreatedDTO> {
+      const prescriptionId = nextId();
+      const issuedAt = now().toISOString();
       return {
-        id: nextId(),
-        patient_id: patientId,
-        status: "signed",
-        issued_at: now().toISOString(),
-        valid_until: body.valid_until,
-        lines: body.lines.map((line) => ({ ...line, id: nextId(), dispensed_quantity_total: 0 })),
-        verification_code: options.verificationCode ?? "WC-DEMO-7Q4K",
+        prescription: {
+          id: prescriptionId,
+          patient_id: patientId,
+          prescriber_user_id: nextId(),
+          prescriber_name: body.prescriber_name ?? "Dr Amel Synthetic",
+          organization_id: null,
+          organization_name: body.organization_name ?? "Synthetic Clinic Beja",
+          encounter_id: body.encounter_id ?? null,
+          issued_at: issuedAt,
+          valid_until: body.valid_until,
+          status: "signed",
+          signature_ref: "sig:synthetic",
+          lines: body.lines.map((line) => ({
+            id: nextId(),
+            prescription_id: prescriptionId,
+            drug_name: line.drug_name,
+            drug_code: null,
+            dose_text: line.dose_text,
+            route: line.route,
+            frequency: line.frequency,
+            prescribed_quantity: line.prescribed_quantity,
+            dispensed_quantity_total: 0,
+            remaining_quantity: line.prescribed_quantity,
+            duration_text: line.duration_text ?? null,
+            instructions: line.instructions ?? null,
+          })),
+          created_at: issuedAt,
+          updated_at: issuedAt,
+        },
+        verification_code: options.verificationCode ?? "SYNTHETIC-demo-code_not-a-real-prescription",
       };
     },
   };
