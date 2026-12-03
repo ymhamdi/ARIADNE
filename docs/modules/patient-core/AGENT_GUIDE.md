@@ -90,6 +90,7 @@ See [patient-registration.md](../../workflows/patient-registration.md) and [doct
 ## 15. Current Implementation Status
 | Component | Status | Notes |
 |---|---|---|
-| Schemas & Architecture | Defined (Phase 1) | Ready for Phase 2 scaffolding |
-| Core CRUD & Encounters | Not Started | Planned Phase 3 |
-| Timeline Event Projection | Not Started | Planned Phase 3 |
+| Schemas & Architecture | Complete | Defined in `patient_core/{models,schemas,interfaces}.py` |
+| Core CRUD & Encounters | Complete | Implemented in `patient_core/{service,dependencies,router}.py`; tested in `backend/tests/patient_core/` |
+| Timeline Event Projection | Complete | Idempotent `TimelineEvent` projection & subscribers in `patient_core/events.py` |
+| Caregivers Delegation Backend | Complete (Module) | Implemented in `caregivers/` with unit, RBAC, and contract tests in `backend/tests/caregivers/`; awaiting Member 1 router/startup/Alembic integration |

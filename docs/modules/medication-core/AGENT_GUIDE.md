@@ -69,4 +69,5 @@ See [prescription-and-dispensing.md](../../workflows/prescription-and-dispensing
 ## 15. Current Implementation Status
 | Component | Status | Notes |
 |---|---|---|
-| Medication & Rx Models/APIs | Not Started | Planned Phase 3 |
+| Schemas & Architecture | Defined (Phase 1) | Contract defined in `docs/contracts/` |
+| Medication & Rx Models/APIs | Pending Merge on `dev` | `backend/app/modules/medication/` currently contains module skeleton (`__init__.py`) on `dev`; implementation resides on feature branch `feat/m2-medication-backend` awaiting integration |
