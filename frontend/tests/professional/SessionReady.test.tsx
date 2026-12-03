@@ -10,9 +10,10 @@ import PharmacyLayout from "@/app/(pharmacy)/layout";
 import PharmacyDashboardPage from "@/app/(pharmacy)/pharmacy/dashboard/page";
 import { AuthProvider } from "@/lib/auth/auth-context";
 
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useParams: () => ({ patientId: "00000000-0000-4000-8000-0000000000a1" }),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => router,
 }));
 
 const fetchSpy = vi.fn<typeof fetch>(async () =>
@@ -21,6 +22,7 @@ const fetchSpy = vi.fn<typeof fetch>(async () =>
 
 beforeEach(() => {
   fetchSpy.mockClear();
+  router.replace.mockClear();
   vi.stubGlobal("fetch", fetchSpy);
 });
 
@@ -65,5 +67,38 @@ describe("Professional pages after a full page load", () => {
       expect(headers.get("X-Active-Role")).toBe(role);
       expect(headers.get("X-Organization-Id")).toBe("synthetic-org");
     }
+  });
+});
+
+describe("Professional pages for the wrong visitor", () => {
+  const pages = [
+    ["doctor", DoctorLayout, DoctorDashboardPage],
+    ["clinic", ClinicLayout, ClinicDashboardPage],
+    ["pharmacy", PharmacyLayout, PharmacyDashboardPage],
+  ] as const;
+
+  it.each(pages)("%s: a signed-out visitor goes to sign-in and nothing is requested", async (_name, Layout, Page) => {
+    render(
+      <AuthProvider>
+        <Layout>
+          <Page />
+        </Layout>
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/login"));
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it.each(pages)("%s: a signed-in patient goes to the workspace picker and nothing is requested", async (_name, Layout, Page) => {
+    saveSession("patient");
+    render(
+      <AuthProvider>
+        <Layout>
+          <Page />
+        </Layout>
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/context"));
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
