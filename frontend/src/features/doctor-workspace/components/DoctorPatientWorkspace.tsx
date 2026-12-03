@@ -11,6 +11,7 @@ import {
   type CoordinationApi,
 } from "@/features/care-coordination";
 import { ConditionSlotPanel, type ConditionSlotRegistry } from "@/features/conditions";
+import { DiabetesCasePanel } from "@/features/diabetes";
 import type { DoctorWorkspaceApi } from "@/features/doctor-workspace/api";
 import { ClinicalNoteEditor } from "@/features/doctor-workspace/components/ClinicalNoteEditor";
 import { apiErrorMessage } from "@/features/doctor-workspace/components/errors";
@@ -30,11 +31,14 @@ const TABS: Record<Tab, string> = {
 const MODULE_LABELS = { cancer: "Oncology", diabetes: "Diabetes" } as const;
 
 /**
- * Clinician widgets for condition records, keyed by module. Members 5 (cancer) and 7 (diabetes)
- * add theirs here once their features are on `dev`; until then Member 1's shared slot shows a
- * neutral "module slot ready" card for each active record.
+ * Clinician widgets for condition records, keyed by module. Member 7's diabetes panel loads its own
+ * data from `/condition-cases/{id}/diabetes/*` with the signed-in session, so it needs `AuthProvider`
+ * (or `NEXT_PUBLIC_USE_MOCKS=true`). Member 5's cancer panel is added here once it is on `dev`; until
+ * then Member 1's shared slot shows a neutral "module slot ready" card for oncology records.
  */
-export const CLINICIAN_CONDITION_RENDERERS: ConditionSlotRegistry = {};
+export const CLINICIAN_CONDITION_RENDERERS: ConditionSlotRegistry = {
+  diabetes: DiabetesCasePanel,
+};
 
 export interface DoctorPatientWorkspaceProps {
   patientId: string;
