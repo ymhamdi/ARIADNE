@@ -44,7 +44,7 @@ export interface PatientIdentifierDTO {
 }
 
 /** The backend DTO types `severity` as `str`; creation accepts only these values. */
-export type AllergySeverity = "mild" | "moderate" | "severe";
+export type AllergySeverity = "mild" | "moderate" | "severe" | "unknown";
 
 export interface AllergyDTO {
   id: string;

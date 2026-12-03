@@ -26,7 +26,7 @@ Authoritative definition of key entities across WaselCare schemas.
 | `PatientProfile` | `patient_id` (PK/FK), `first_name`, `last_name`, `date_of_birth`, `sex_at_birth`, `blood_type`, `preferred_language`, `emergency_contact_name`, `emergency_contact_phone` | Separated from `iam.users` |
 | `PatientIdentifier` | `id`, `patient_id`, `system`, `value`, `issuer_org_id` | External hospital/national/clinic dossier number |
 | `ClinicalCondition` | `id`, `patient_id`, `label`, `icd_or_code`, `clinical_status`, `onset_date`, `linked_condition_case_id` (nullable), + provenance | General medical history entry |
-| `Allergy` | `id`, `patient_id`, `substance`, `reaction`, `severity` (`mild`/`moderate`/`severe`), + provenance | Critical safety record shared across care & prescribing |
+| `Allergy` | `id`, `patient_id`, `substance`, `reaction`, `severity` (`mild`/`moderate`/`severe`/`unknown` when nobody stated it), + provenance | Critical safety record shared across care & prescribing |
 | `Observation` | `id`, `patient_id`, `code`, `label`, `value_numeric`, `value_text`, `unit`, `effective_at`, `condition_case_id` (nullable), + provenance | Shared vitals and general labs |
 | `Encounter` | `id`, `patient_id`, `organization_id`, `clinician_user_id`, `encounter_type`, `start_at`, `end_at`, `status` | Consultation, hospitalization, discharge, tele-followup |
 | `ClinicalNote` | `id`, `encounter_id`, `patient_id`, `author_user_id`, `note_type`, `body`, `signature_status` (`draft`/`signed`/`amended`), `signed_at`, `ai_generation_id` (nullable) | Signed notes are immutable; AI drafts clearly flagged |

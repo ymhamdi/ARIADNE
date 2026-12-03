@@ -355,3 +355,44 @@ def test_idempotent_timeline_upserts_and_fact_promotion(
     assert allergies[0].provenance.source_reference is not None
     assert allergies[0].provenance.source_reference.document_id == doc_id
     assert svc.get_severe_allergy_substances(patient_id) == ["Penicillin"]
+
+
+def test_confirmed_allergy_never_gets_a_severity_nobody_stated(
+    pc_client: TestClient,
+    db_session: Session,
+) -> None:
+    user = create_user(db_session, email="sev.unknown@waselcare.test", display_name="Sev Unknown")
+    headers = make_headers(user.id, role=ActorRole.PATIENT)
+    patient_id = UUID(
+        pc_client.post(
+            "/api/v1/patients",
+            json={"first_name": "Sev", "last_name": "Unknown"},
+            headers=headers,
+        ).json()["patient"]["id"]
+    )
+    svc = PatientCoreService(
+        db_session, audit_service=AuditService(db_session), event_bus=get_event_bus()
+    )
+    for value in ({"substance": "Aspirin"}, {"substance": "Latex", "severity": "Severe"}):
+        svc.promote_confirmed_fact(
+            ConfirmedFactPromotionInput(
+                fact_id=uuid4(),
+                document_id=uuid4(),
+                patient_id=patient_id,
+                fact_category="allergies",
+                field_path="allergies[].substance",
+                effective_value_json=value,
+                verification_status=VerificationStatus.PATIENT_CONFIRMED,
+                reviewer_user_id=user.id,
+                reviewer_role=ActorRole.PATIENT,
+            )
+        )
+    added = pc_client.post(
+        f"/api/v1/patients/{patient_id}/allergies", json={"substance": "Pollen"}, headers=headers
+    )
+    assert added.json()["severity"] == "unknown"
+    assert {a.substance: a.severity for a in svc.list_allergies(patient_id)} == {
+        "Aspirin": "unknown",
+        "Latex": "severe",
+        "Pollen": "unknown",
+    }

@@ -1190,9 +1190,10 @@ class PatientCoreService:
 
             substance = str(val.get("substance") or val.get("label") or fact.field_path)
             reaction = str(val["reaction"]) if val.get("reaction") is not None else None
-            severity = str(val.get("severity") or "moderate")
+            # A document that does not state a severity must not produce one (AGENTS.md rule 4).
+            severity = str(val.get("severity") or "").lower()
             if severity not in {"mild", "moderate", "severe"}:
-                severity = "moderate"
+                severity = "unknown"
 
             row = Allergy(
                 patient_id=fact.patient_id,

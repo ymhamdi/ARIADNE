@@ -138,7 +138,7 @@ class Allergy(Base):
     )
     substance: Mapped[str] = mapped_column(String(200), nullable=False)
     reaction: Mapped[str | None] = mapped_column(String(300), nullable=True)
-    severity: Mapped[str] = mapped_column(String(32), nullable=False, default="moderate")
+    severity: Mapped[str] = mapped_column(String(32), nullable=False, default="unknown")
 
     recorded_by_user_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
     recorded_by_role: Mapped[str] = mapped_column(String(32), nullable=False)
