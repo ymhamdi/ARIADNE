@@ -1242,7 +1242,7 @@ class PatientCoreService:
             case_raw = val.get("linked_condition_case_id")
             linked_case_id = UUID(str(case_raw)) if case_raw else None
 
-            row = ClinicalCondition(
+            condition = ClinicalCondition(
                 patient_id=fact.patient_id,
                 label=label,
                 icd_or_code=icd_or_code,
@@ -1260,7 +1260,7 @@ class PatientCoreService:
                 data_category=DataCategory.GENERAL_CONDITIONS.value,
                 effective_at=utc_now(),
             )
-            self._db.add(row)
+            self._db.add(condition)
             self._db.commit()
             self.record_timeline_event(
                 TimelineEventCreate(
@@ -1270,7 +1270,7 @@ class PatientCoreService:
                     title=f"Confirmed condition: {label}",
                     source_module="patient_core",
                     source_type="clinical_condition",
-                    source_id=row.id,
+                    source_id=condition.id,
                     condition_case_id=linked_case_id,
                     data_category=DataCategory.GENERAL_CONDITIONS,
                     verification_status=fact.verification_status,
@@ -1301,7 +1301,7 @@ class PatientCoreService:
             case_raw = val.get("condition_case_id")
             condition_case_id = UUID(str(case_raw)) if case_raw else None
 
-            row = Observation(
+            observation = Observation(
                 patient_id=fact.patient_id,
                 code=code,
                 label=label,
@@ -1320,7 +1320,7 @@ class PatientCoreService:
                 data_category=DataCategory.OBSERVATIONS.value,
                 effective_at=effective_at,
             )
-            self._db.add(row)
+            self._db.add(observation)
             self._db.commit()
             self.record_timeline_event(
                 TimelineEventCreate(
@@ -1330,7 +1330,7 @@ class PatientCoreService:
                     title=f"Confirmed observation: {label}",
                     source_module="patient_core",
                     source_type="observation",
-                    source_id=row.id,
+                    source_id=observation.id,
                     condition_case_id=condition_case_id,
                     data_category=DataCategory.OBSERVATIONS,
                     verification_status=fact.verification_status,

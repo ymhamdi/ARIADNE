@@ -12,7 +12,11 @@ from app.modules.audit.service import AuditService
 from app.modules.organizations.interfaces import OrganizationServiceProtocol
 from app.modules.organizations.service import OrganizationService
 from app.modules.patient_core.service import PatientCoreService
-from app.security.interfaces import ConsentServiceProtocol, PolicyEngineProtocol
+from app.security.interfaces import (
+    ConsentServiceProtocol,
+    PolicyEngineProtocol,
+    UserDirectoryProtocol,
+)
 from app.security.policy import PolicyEngine
 from app.security.service import AuthService, ConsentService
 from app.security.tokens import decode_access_token
@@ -38,6 +42,12 @@ def get_auth_service(
     org_service: OrganizationServiceProtocol = Depends(get_org_service),
 ) -> AuthService:
     return AuthService(db, org_service=org_service)
+
+
+def get_user_directory(
+    auth_service: AuthService = Depends(get_auth_service),
+) -> UserDirectoryProtocol:
+    return auth_service
 
 
 def get_policy_engine(

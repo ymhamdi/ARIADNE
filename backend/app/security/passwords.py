@@ -13,8 +13,8 @@ try:
     from argon2 import PasswordHasher as _Argon2Hasher
     from argon2.exceptions import VerifyMismatchError as _Argon2Mismatch
 except ImportError:  # pragma: no cover - exercised when argon2-cffi is absent
-    _Argon2Hasher = None
-    _Argon2Mismatch = Exception
+    _Argon2Hasher = None  # type: ignore[assignment, misc]
+    _Argon2Mismatch = Exception  # type: ignore[assignment, misc]
 
 _SCRYPT_N = 16384
 _SCRYPT_R = 8

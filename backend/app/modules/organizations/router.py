@@ -4,7 +4,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.dependencies import get_actor_context, get_audit_service, get_org_service
+from app.core.dependencies import (
+    get_actor_context,
+    get_audit_service,
+    get_org_service,
+    get_user_directory,
+)
 from app.modules.audit.interfaces import AuditServiceProtocol
 from app.modules.audit.schemas import AuditEventCreate
 from app.modules.organizations.interfaces import OrganizationServiceProtocol
@@ -17,6 +22,7 @@ from app.modules.organizations.schemas import (
     OrganizationMembershipDTO,
 )
 from app.modules.organizations.service import OrganizationService
+from app.security.interfaces import UserDirectoryProtocol
 from app.shared.enums import ActorRole, AuditOutcome
 from app.shared.errors import ErrorCode, WaselCareError
 from app.shared.schemas import ActorContext
@@ -65,6 +71,7 @@ def list_organization_memberships(
     role: ActorRole | None = Query(default=None),
     actor: ActorContext = Depends(get_actor_context),
     org_service: OrganizationServiceProtocol = Depends(get_org_service),
+    user_directory: UserDirectoryProtocol = Depends(get_user_directory),
 ) -> list[OrganizationMembershipDTO]:
     allowed_roles = {
         ActorRole.ADMIN,
@@ -91,7 +98,10 @@ def list_organization_memberships(
             code=ErrorCode.ACCESS_DENIED_SCOPE,
             message="User is not an active member of this organization.",
         )
-    return org_service.list_org_memberships(org_id, role=role)
+    members = org_service.list_org_memberships(org_id, role=role)
+    names = user_directory.get_display_names({m.user_id for m in members})
+    named = [m.model_copy(update={"display_name": names.get(m.user_id)}) for m in members]
+    return sorted(named, key=lambda m: (m.display_name or "").casefold())
 
 
 @router.post(

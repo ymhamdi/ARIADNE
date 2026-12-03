@@ -140,6 +140,13 @@ class AuthService:
         user = self._db.execute(select(User).where(User.id == token_row.user_id)).scalar_one()
         return self._build_session(user)
 
+    def get_display_names(self, user_ids: set[UUID]) -> dict[UUID, str]:
+        """Map each known user ID to its display name."""
+        if not user_ids:
+            return {}
+        rows = self._db.execute(select(User.id, User.display_name).where(User.id.in_(user_ids)))
+        return {user_id: display_name for user_id, display_name in rows}
+
     def get_me(self, user_id: UUID) -> MeResponseDTO:
         user = self._db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
         if user is None or user.account_status != "active":

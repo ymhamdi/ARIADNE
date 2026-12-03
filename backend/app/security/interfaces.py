@@ -8,6 +8,13 @@ from app.shared.enums import AccessPurpose, DataCategory
 from app.shared.schemas import ActorContext, PermissionDecision
 
 
+class UserDirectoryProtocol(Protocol):
+    """Resolves user names for other modules, which never query the users table themselves."""
+
+    def get_display_names(self, user_ids: set[UUID]) -> dict[UUID, str]:
+        """Map each known user ID to its display name."""
+
+
 class PolicyEngineProtocol(Protocol):
     """Contract enforced across every patient-scoped API endpoint and AI capability."""
 

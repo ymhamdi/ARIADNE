@@ -94,3 +94,55 @@ def test_health_and_organizations_and_audit_flow(client: TestClient, seed_admin_
     )
     assert doc_history.status_code == 200
     assert doc_history.json()["total"] == 0
+
+
+def test_membership_list_names_members_and_stays_inside_the_organization(
+    client: TestClient, seed_admin_and_org
+) -> None:
+    _admin_id, clinic_id = seed_admin_and_org()
+    admin_token = client.post(
+        "/api/v1/auth/login",
+        json={"email_or_phone": "admin@waselcare.test", "password": "StrongPass123!"},
+    ).json()["access_token"]
+    admin = auth_headers(admin_token, role=ActorRole.ADMIN, org_id=clinic_id)
+    members_url = f"/api/v1/organizations/{clinic_id}/memberships"
+
+    tokens = {}
+    for name, role in (
+        ("Dr Zied Synthetic", ActorRole.CLINICIAN),
+        ("Dr Amel Synthetic", ActorRole.CLINICIAN),
+        ("Staff Synthetic", ActorRole.CLINIC_STAFF),
+    ):
+        session = client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": f"{name.split()[1].lower()}.{role.value}@example.test",
+                "password": "StrongPass123!",
+                "display_name": name,
+            },
+        ).json()
+        added = client.post(
+            members_url,
+            headers=admin,
+            json={"user_id": session["user"]["id"], "role": role.value},
+        )
+        assert added.status_code == 201
+        tokens[name] = session["access_token"]
+
+    staff = auth_headers(tokens["Staff Synthetic"], role=ActorRole.CLINIC_STAFF, org_id=clinic_id)
+    clinicians = client.get(members_url, headers=staff, params={"role": "clinician"})
+    assert clinicians.status_code == 200
+    assert [m["display_name"] for m in clinicians.json()] == [
+        "Dr Amel Synthetic",
+        "Dr Zied Synthetic",
+    ]
+
+    other_org = client.post(
+        "/api/v1/organizations",
+        headers=admin,
+        json={"name": "Other Synthetic Clinic", "org_type": OrganizationType.CLINIC.value},
+    ).json()["id"]
+    outside = client.get(f"/api/v1/organizations/{other_org}/memberships", headers=staff)
+    assert outside.status_code == 403
+    as_patient = auth_headers(tokens["Dr Amel Synthetic"], role=ActorRole.PATIENT)
+    assert client.get(members_url, headers=as_patient).status_code == 403
