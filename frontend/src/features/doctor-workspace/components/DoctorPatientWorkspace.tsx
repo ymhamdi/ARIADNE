@@ -10,6 +10,7 @@ import {
   type CarePlanDTO,
   type CoordinationApi,
 } from "@/features/care-coordination";
+import { ConditionSlotPanel, type ConditionSlotRegistry } from "@/features/conditions";
 import type { DoctorWorkspaceApi } from "@/features/doctor-workspace/api";
 import { ClinicalNoteEditor } from "@/features/doctor-workspace/components/ClinicalNoteEditor";
 import { apiErrorMessage } from "@/features/doctor-workspace/components/errors";
@@ -17,21 +18,41 @@ import { PatientBrief } from "@/features/doctor-workspace/components/PatientBrie
 import { PrescriptionBuilder } from "@/features/doctor-workspace/components/PrescriptionBuilder";
 import type { DoctorPatientBriefDTO } from "@/features/doctor-workspace/types";
 
-type Tab = "overview" | "tasks" | "plans" | "note" | "prescription";
+type Tab = "overview" | "tasks" | "plans" | "note" | "prescription" | "ai";
 const TABS: Record<Tab, string> = {
   overview: "Overview",
   tasks: "Care tasks",
   plans: "Plans & referrals",
   note: "Consultation note",
   prescription: "Prescription",
+  ai: "AI assistant",
 };
 const MODULE_LABELS = { cancer: "Oncology", diabetes: "Diabetes" } as const;
+
+/**
+ * Clinician widgets for condition records, keyed by module. Members 5 (cancer) and 7 (diabetes)
+ * add theirs here once their features are on `dev`; until then Member 1's shared slot shows a
+ * neutral "module slot ready" card for each active record.
+ */
+export const CLINICIAN_CONDITION_RENDERERS: ConditionSlotRegistry = {};
 
 export interface DoctorPatientWorkspaceProps {
   patientId: string;
   api: DoctorWorkspaceApi;
   coordinationApi: CoordinationApi;
   initialTab?: Tab;
+  /** Condition widgets rendered in the brief through Member 1's `<ConditionSlotPanel />`. */
+  conditionRenderers?: ConditionSlotRegistry;
+  /**
+   * Member 6's assistant (`<AIAssistantSlot />`), built by the page with the live API context.
+   * Left out in mock mode, where the tab explains that the AI module needs the live backend.
+   */
+  aiAssistant?: React.ReactNode;
+  /**
+   * True while Member 6's backend still answers from its own synthetic stand-ins instead of this
+   * patient's records. Shows a warning so sample output is never mistaken for the real record.
+   */
+  aiUsesSampleData?: boolean;
 }
 
 export function DoctorPatientWorkspace({
@@ -39,6 +60,9 @@ export function DoctorPatientWorkspace({
   api,
   coordinationApi,
   initialTab = "overview",
+  conditionRenderers = CLINICIAN_CONDITION_RENDERERS,
+  aiAssistant,
+  aiUsesSampleData = false,
 }: DoctorPatientWorkspaceProps) {
   const [brief, setBrief] = useState<DoctorPatientBriefDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -112,19 +136,41 @@ export function DoctorPatientWorkspace({
       </nav>
 
       {tab === "overview" && (
-        <>
-          <PatientBrief brief={brief} />
+        <PatientBrief
+          brief={brief}
+          renderConditionSlot={(slot) => (
+            <ConditionSlotPanel {...slot} renderers={conditionRenderers} />
+          )}
+        />
+      )}
+
+      {tab === "ai" &&
+        (aiAssistant ? (
+          <section aria-label="AI assistant" className="space-y-3">
+            <p className="text-sm text-slate-600">
+              Everything here is an AI draft built only from records you are allowed to see. Review it
+              before relying on it; nothing is signed or prescribed automatically.
+            </p>
+            {aiUsesSampleData && (
+              <Alert tone="warning" title="Sample data only">
+                On this build the AI module does not read this patient&apos;s records yet: its answers
+                come from built-in synthetic examples. Do not use them for this patient&apos;s care.
+              </Alert>
+            )}
+            {aiAssistant}
+          </section>
+        ) : (
           <Card
             title="AI consultation preparation"
-            action={<Badge tone="neutral">Coming from the AI module</Badge>}
+            action={<Badge tone="neutral">Not connected</Badge>}
           >
             <p className="text-sm text-slate-600">
-              A cited pre-visit summary will appear here. AI text always stays a draft until you review
-              it, and it is never signed or prescribed automatically.
+              The AI assistant needs the live backend, so it is not available with mock data. When
+              connected it prepares cited pre-visit summaries and handover drafts that stay drafts
+              until you review them, and it never signs or prescribes anything.
             </p>
           </Card>
-        </>
-      )}
+        ))}
 
       {tab === "tasks" &&
         (tasksInScope ? (
