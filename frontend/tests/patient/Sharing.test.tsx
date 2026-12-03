@@ -5,6 +5,7 @@ import { WaselCareApiError } from "@/lib/api-client/client";
 import { SYNTHETIC_PATIENT_IDS } from "@/features/patient-dashboard";
 import {
   buildScope,
+  buildSyntheticAccessHistory,
   CAREGIVER_PERMISSION_OPTIONS,
   createMockSharingApi,
   describeActions,
@@ -70,9 +71,24 @@ describe("<SharingCenter /> — who has access", () => {
 
   it("shows recent access, including refused attempts", async () => {
     await renderPage();
-    const history = await screen.findByRole("list", { name: "Recent access" });
+    const history = await screen.findByRole("list", { name: "Recent access by other people" });
     expect(within(history).getByText("A caregiver: view appointments")).toBeInTheDocument();
     expect(within(history).getByText("A caregiver was refused: view appointments")).toBeInTheDocument();
+  });
+
+  it("does not let the patient's own page views hide a doctor's access", async () => {
+    const [template] = buildSyntheticAccessHistory(NOW);
+    const own = Array.from({ length: 40 }, (_, i) => ({
+      ...template,
+      id: `own-${i}`,
+      actor_role: "patient",
+      action: "patient.me.read",
+    }));
+    const doctor = { ...template, id: "doctor", actor_role: "clinician", action: "patient.summary.read" };
+    await renderPage(createMockSharingApi({ now: () => NOW, history: [...own, doctor] }));
+    const history = await screen.findByRole("list", { name: "Recent access by other people" });
+    expect(within(history).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(history).getByText("A clinician: patient summary read")).toBeInTheDocument();
   });
 });
 
