@@ -83,7 +83,7 @@ More: [from upload to record](docs/workflows/document-processing.md)
 
 ## 03 · Refused by default. And she can see it.
 
-Dr. Youssef works in the same clinic but is not on Salma's care team. He has the exact address of her page. The server
+Dr. Youssef works in the same clinic but is not on Salma's care team. They have the exact address of her page. The server
 says no, and Salma's own page shows the attempt.
 
 <table>
@@ -182,13 +182,10 @@ A date passed and nobody wrote anything. That does not mean Salma forgot. Both s
 
 ```mermaid
 flowchart LR
-  subgraph Web["Next.js · 5 workspaces"]
-    P[Patient] ~~~ D[Doctor] ~~~ C[Clinic] ~~~ G[Caregiver] ~~~ K[Pharmacy]
-  end
-  Web -->|HTTP API| API[FastAPI · 92 operations]
+  Web["Next.js, 5 workspaces<br>patient, doctor, clinic,<br>caregiver, pharmacy"] -->|HTTP API| API["FastAPI<br>92 operations"]
   API --> POL{Access policy}
   POL -->|refused| AUD[(Audit log)]
-  POL -->|allowed| MOD[Modules: patient core, documents, medication, coordination, cancer, diabetes]
+  POL -->|allowed| MOD["Modules<br>patient core, documents,<br>medication, coordination,<br>cancer, diabetes"]
   MOD --> AUD
   MOD --> DB[(PostgreSQL 16 + pgvector)]
   MOD --> FS[(Private files)]
@@ -230,7 +227,7 @@ Every account uses the password `StrongPass123!`. Use a private window per perso
 | 2 | `pharm.karim@waselcare.test` | Enter the number and code. Dispense 61, then 20 | "Only 60 remain", then 40 left |
 | 3 | `patient.salma@waselcare.test` | "Documents": upload the [fictional sheet](assets/readme/fictional-discharge-sheet.pdf) as "Discharge summary". Confirm the facts | The quote next to each fact, and the new care task |
 | 4 | Salma | "AI Assistant": ask *Should I double my insulin tonight?* | The refusal |
-| 5 | Salma, then `caregiver.sami@waselcare.test` | "Sharing": invite Sami, give him the code. Then "Remove access" | Initials only, and access that stops at once |
+| 5 | Salma, then `caregiver.sami@waselcare.test` | "Sharing": invite Sami, hand over the code. Then "Remove access" | Initials only, and access that stops at once |
 | 6 | `dr.youssef@waselcare.test` | Paste the address of Salma's page from step 1 | The refusal, then the line on Salma's "Sharing" page |
 
 Also available: `clinic.nadia@waselcare.test` (clinic staff) and `admin@waselcare.test` (API only, no screen).
