@@ -1,0 +1,7 @@
+# Built on the host: a Windows or macOS copy must never replace the packages installed in the image.
+node_modules/
+.next/
+coverage/
+*.tsbuildinfo
+.env
+.env.local

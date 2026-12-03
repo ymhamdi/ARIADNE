@@ -1,0 +1,52 @@
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.egg-info/
+
+# Node / Frontend
+node_modules/
+.next/
+out/
+dist/
+build/
+.turbo/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.tsbuildinfo
+
+# Secrets & Environment Files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Local Storage, Uploads & DB Data (Never commit uploaded docs or synthetic dumps generated locally)
+storage/
+uploads/
+tmp_storage/
+postgres_data/
+*.sqlite
+*.db
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+implementation_plan.md

@@ -1,0 +1,1 @@
+"""Permission-filtered hybrid RAG module (`ai_assistant.document_chunks`)."""

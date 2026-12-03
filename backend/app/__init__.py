@@ -1,0 +1,1 @@
+"""WaselCare backend application package."""
