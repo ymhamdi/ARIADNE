@@ -1,12 +1,19 @@
 """Integration smoke tests for health, organizations, care teams, and audit history."""
 
-from fastapi.testclient import TestClient
+from uuid import UUID
 
-from app.shared.enums import ActorRole, DataCategory, OrganizationType
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.modules.audit.schemas import AuditEventCreate
+from app.modules.audit.service import AuditService
+from app.shared.enums import ActorRole, AuditOutcome, DataCategory, OrganizationType
 from tests.helpers import auth_headers
 
 
-def test_health_and_organizations_and_audit_flow(client: TestClient, seed_admin_and_org) -> None:
+def test_health_and_organizations_and_audit_flow(
+    client: TestClient, db_session: Session, seed_admin_and_org
+) -> None:
     health = client.get("/api/v1/health")
     assert health.status_code == 200
     assert health.json()["database"] == "ok"
@@ -86,6 +93,30 @@ def test_health_and_organizations_and_audit_flow(client: TestClient, seed_admin_
     assert history.status_code == 200
     assert history.json()["total"] >= 1
     assert history.json()["items"][0]["action"] == "care_team.assigned"
+
+    # The patient's own activity must not push other people's access off the first page.
+    audit = AuditService(db_session)
+    for actor_id in [UUID(pat_id)] * 30 + [None]:
+        audit.record_event(
+            AuditEventCreate(
+                actor_user_id=actor_id,
+                actor_role=ActorRole.PATIENT if actor_id else None,
+                patient_id=UUID(pat_id),
+                action="patient.me.read" if actor_id else "care_task.flag_status_unknown",
+                resource_type="patient",
+                outcome=AuditOutcome.ALLOWED,
+                request_id="req_test",
+            )
+        )
+    others = client.get(
+        f"/api/v1/patients/{pat_id}/access-history?exclude_own=true",
+        headers=auth_headers(pat["access_token"], role=ActorRole.PATIENT),
+    ).json()
+    assert [e["action"] for e in others["items"]] == [
+        "care_task.flag_status_unknown",
+        "care_team.assigned",
+    ]
+    assert others["total"] == 2
 
     # Clinician inspecting access-history sees only their own events (0 here since admin assigned)
     doc_history = client.get(

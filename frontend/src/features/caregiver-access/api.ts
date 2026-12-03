@@ -33,6 +33,7 @@ export interface SharingApi {
   inviteCaregiver(patientId: string, body: CaregiverInvitationCreate): Promise<CaregiverInvitationCreatedDTO>;
   listPendingInvitations(patientId: string): Promise<CaregiverInvitationDTO[]>;
   cancelInvitation(patientId: string, invitationId: string): Promise<CaregiverInvitationDTO>;
+  /** Latest access by other people and by the system; the patient's own visits are left out. */
   listAccessHistory(patientId: string, limit?: number): Promise<AccessEventDTO[]>;
 }
 
@@ -78,7 +79,7 @@ export function createLiveSharingApi(ctx: ApiClientContext): SharingApi {
     },
     async listAccessHistory(patientId, limit = 20) {
       const body = await apiRequest<PaginatedResponse<AccessEventDTO>>(
-        `${patientPath(patientId, "access-history")}?limit=${limit}`,
+        `${patientPath(patientId, "access-history")}?limit=${limit}&exclude_own=true`,
         { method: "GET" },
         ctx,
       );

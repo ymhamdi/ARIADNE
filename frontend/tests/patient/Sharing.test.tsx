@@ -81,6 +81,7 @@ describe("<SharingCenter /> — who has access", () => {
     const own = Array.from({ length: 40 }, (_, i) => ({
       ...template,
       id: `own-${i}`,
+      actor_user_id: SYNTHETIC_PATIENT_IDS.userId,
       actor_role: "patient",
       action: "patient.me.read",
     }));

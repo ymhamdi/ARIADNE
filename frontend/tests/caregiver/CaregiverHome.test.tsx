@@ -202,5 +202,6 @@ describe("createLiveSharingApi", () => {
     await api.listAccessHistory(id);
     expect(call(3).path).toMatch(new RegExp(`/patients/${id}/access-history$`));
     expect(call(3).query.get("limit")).toBe("20");
+    expect(call(3).query.get("exclude_own")).toBe("true");
   });
 });

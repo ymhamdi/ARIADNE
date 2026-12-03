@@ -18,10 +18,6 @@ import type {
   CaregiverPatientLinkDTO,
 } from "@/features/caregiver-access/types";
 
-/** The endpoint returns at most 100 events per call. */
-const HISTORY_FETCHED = 100;
-const HISTORY_SHOWN = 20;
-
 export function useSharingApi(): SharingApi {
   const { getApiContext } = useAuth();
   return useMemo(
@@ -73,14 +69,7 @@ export function useSharing(api: SharingApi, patientId: string) {
     async () => (await api.listGrants(patientId)).filter((g) => g.grant_type === "caregiver_delegation"),
     [api, patientId],
   );
-  // Every page the patient opens is logged too and would push other people's access off the list.
-  const loadHistory = useCallback(
-    async () =>
-      (await api.listAccessHistory(patientId, HISTORY_FETCHED))
-        .filter((e) => e.actor_role !== "patient")
-        .slice(0, HISTORY_SHOWN),
-    [api, patientId],
-  );
+  const loadHistory = useCallback(() => api.listAccessHistory(patientId, 20), [api, patientId]);
   const grants = useLoadable<AccessGrantDTO[]>(loadGrants);
   const history = useLoadable<AccessEventDTO[]>(loadHistory);
   const loadInvitations = useCallback(() => api.listPendingInvitations(patientId), [api, patientId]);
