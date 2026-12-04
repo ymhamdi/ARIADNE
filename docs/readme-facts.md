@@ -3,7 +3,10 @@
 Every number and claim in the root [`README.md`](../README.md), with its source. The README uses only what is
 listed here. When the code and a document disagree, the code and the tests win.
 
-* **Measured on:** 3 and 4 December 2026, commit `abb9cf3` (`main`), one Windows 11 laptop, synthetic data only.
+* **Measured on:** 4 December 2026, commit `5705262` (`main`), one Windows 11 laptop, synthetic data only: N2, N3,
+  N4 and the "seen" claims listed under section 4. Everything else was measured on 3 and 4 December 2026 at commit
+  `abb9cf3`. Between the two commits the backend changed in four files only (document extraction, two services,
+  one event handler): no route, table, enum, setting or test, so N5 to N12 still hold.
 * **Paths** are relative to the repository root. Backend commands run from `backend/`, frontend commands from
   `frontend/`.
 * **Labels:** *counted* (from the code by a command), *tested* (an automated test that ran), *seen* (played in a
@@ -13,10 +16,10 @@ listed here. When the code and a document disagree, the code and the tests win.
 
 | # | Number | What it is | Source | Label |
 |---|---|---|---|---|
-| N1 | **271** backend tests pass, 0 fail | Whole suite on PostgreSQL 16 | `alembic upgrade head` on a throwaway database, then `TEST_DATABASE_URL=… pytest` | tested |
-| N2 | 270 pass, 1 skipped | Same suite on the default in-memory SQLite. The skipped test needs PostgreSQL (`tests/medication/test_dispense_concurrency.py`) | `pytest` | tested |
-| N3 | **247** frontend tests pass, 0 fail | 26 test files, on Node.js 22.23.5, the version line CI uses. On Node.js 24.22.1, 246 pass and 1 fails on `abb9cf3`: the test, not the app. The fix is on `feat/m4-youssef-download-test-node24` (247 on both) | `npm test` | tested |
-| N4 | **518** automated tests | N1 + N3 | sum | tested |
+| N1 | **271** backend tests pass, 0 fail | Whole suite on PostgreSQL 16, at `abb9cf3`. Not run again on PostgreSQL at `5705262` (no PostgreSQL on the machine); there, N2 gives the same suite size, 270 + 1 skipped | `alembic upgrade head` on a throwaway database, then `TEST_DATABASE_URL=… pytest` | tested |
+| N2 | 270 pass, 1 skipped at `abb9cf3` and again at `5705262` | Same suite on the default in-memory SQLite. The skipped test needs PostgreSQL (`tests/medication/test_dispense_concurrency.py`) | `pytest` | tested |
+| N3 | **263** frontend tests pass, 0 fail | 29 test files, on Node.js 22.23.5, the version line CI uses. 247 at `abb9cf3`; the 16 new ones are the trust-ledger tests (R15 to R20). On Node.js 26.14.0, 262 pass and 1 fails: the same download test as on Node.js 24 at `abb9cf3`, the test, not the app | `npm test` | tested |
+| N4 | **534** automated tests | N1 + N3 (271 + 263) | sum | tested |
 | N5 | **86** backend tests check that someone is refused | Executed test cases that expect a 403 or an access-denied code, among the 270 of N2. Frontend tests are not counted | Test list from `pytest --junitxml`, then the source of each test searched for `403`, `ACCESS_DENIED` or `CONSENT_REVOKED_OR_EXPIRED` | counted |
 | N6 | **92** API operations on 65 paths | Method + path pairs | `app.main.app.openapi()["paths"]` | counted |
 | N7 | **12** data categories | What access is decided on: profile, allergies, general conditions, observations, documents, medications, prescriptions, encounters, care tasks, appointments, cancer, diabetes | `backend/app/shared/enums.py`, `DataCategory` | counted |
@@ -49,6 +52,17 @@ Backend test paths are relative to `backend/`.
 | R12 | The cancer and diabetes modules have no field for a dose to adjust | `app/modules/cancer/tests/test_domain_rules.py::test_cancer_schema_has_no_dose_columns`, `app/modules/diabetes/tests/test_unit_diabetes.py::test_no_automated_insulin_or_dose_adjustment_fields` |
 | R13 | A module never imports another module's database models | `tests/architecture/test_module_boundaries.py::test_no_cross_module_orm_model_imports` |
 | R14 | A confirmed follow-up instruction becomes one care task, with no guessed date | `app/modules/coordination/tests/test_document_follow_ups.py::test_confirmed_follow_up_becomes_one_open_task_without_a_guessed_date` |
+
+Trust ledger (frontend). Paths are relative to `frontend/`.
+
+| # | Rule | Test |
+|---|---|---|
+| R15 | The same content gives the same hash, whatever the order of its keys | `tests/trust-ledger/crypto.test.ts` › canonical hash › is the same whatever the key order |
+| R16 | A record signed in the browser verifies | `tests/trust-ledger/crypto.test.ts` › sign and verify › verifies a freshly signed record |
+| R17 | A payload with one character changed fails verification | `tests/trust-ledger/crypto.test.ts` › sign and verify › fails on a payload with one character changed; `tests/trust-ledger/TrustSeal.test.tsx` › TrustSeal › verifies for real and shows the tamper test failing |
+| R18 | Editing a past receipt breaks the chain | `tests/trust-ledger/ledger.test.ts` › simulated Hedera ledger › breaks the chain when a past receipt is edited |
+| R19 | Topic and transaction IDs follow Hedera's formats; testnet mode refuses clearly | `tests/trust-ledger/ledger.test.ts` › issues Hedera-format IDs, increasing sequence numbers and a valid chain; › refuses testnet mode clearly |
+| R20 | The seal always says "simulated" and does not look like a verification badge | `tests/trust-ledger/TrustSeal.test.tsx` › TrustSeal › always says simulated, in every state; › does not reuse the verification badge style |
 
 ## 3. Who sees what
 
@@ -85,6 +99,10 @@ Two limits of this check:
 | S11 | **A failure:** asked "What does my discharge summary say about follow-up?", the stand-in answered "Insufficient Evidence in Permitted Records", although the French sheet has a follow-up line. Asked "What is my HbA1c?", it quoted the whole page with its source | Browser, 4 December 2026, rule-based stand-in |
 | S12 | **A gap:** after Salma confirmed HbA1c 7.4 % from her document, the diabetes card and the handover draft still showed 7.2 %, the value in the diabetes module | Browser, 4 December 2026 |
 | S13 | Confirming the follow-up line created a care task "From a confirmed document", with no date | Browser, 4 December 2026 |
+| S14 | A dispense of 20 gets the seal "Signed · Hedera (simulated)"; its receipt shows Ed25519, "Signature valid" after "Verify now", and a failed verification after "Tamper test" | Browser, 4 December 2026, at `5705262` |
+
+S2 to S6, S8 to S10 and S14 were played again at `5705262` for the new screenshots, with the same results (S3: the
+same 4 facts). S7 was played up to the caregiver's limited view; the removal of access was not played again.
 
 ## 5. What is real and what is not
 
@@ -102,6 +120,8 @@ Two limits of this check:
 | Reminders | Stored in a queue. Nothing sends them | `docs/modules/care-coordination/AGENT_GUIDE.md`, §15 |
 | Caregiver code | Handed over in person. Nothing is sent by email or SMS | `frontend/src/features/caregiver-access/components/InviteCaregiverForm.tsx` |
 | Question to the prescriber | Not available. The pharmacy screen says so | `frontend/src/features/pharmacy-workspace` |
+| Signatures and hashes | Real. SHA-256 and Ed25519 (ECDSA P-256 if the browser lacks Ed25519) through Web Crypto in the browser, checked on screen. Keys live in the tab and are not tied to a verified identity. The backend does not check them | `frontend/src/features/trust-ledger/` |
+| Hedera anchoring | Simulated (`MOCK_ADAPTER`). No network call, no HBAR; topic, transaction IDs and consensus times are generated in the browser. The screen says "simulated" | `frontend/src/features/trust-ledger/ledger.ts` |
 | Cancer and diabetes follow-ups | Do not create care tasks yet | module guides, §15 |
 | What a caregiver can guess | Task titles and appointment reasons are shown as the clinician wrote them. In the demo, "HbA1c blood test" and "Diabetes follow-up" reveal the diabetes, although the medical history is closed | Seen in the browser, 4 December 2026 |
 | Care team | Any clinician or clinic staff member can add a clinician of their own organisation to a care team with the patient's identifier | `backend/app/modules/organizations/service.py` |
@@ -130,8 +150,10 @@ P3 is more than ten years old: the README must give its date. The story of Salma
 
 ## 8. Where the images come from
 
-All in `assets/readme/`, taken on 4 December 2026 from the app at `abb9cf3`: backend and database in Docker, production
-build of the frontend, demo data, Playwright with Chromium. No mockup, no generated image. Crops only.
+All in `assets/readme/`, taken again on 4 December 2026 from the app at `5705262`: production build of the frontend,
+demo data from `seed_demo.py`, Playwright with Chromium at 2×. No mockup, no generated image. Crops only. Docker was
+not available on that machine: the backend ran on its in-memory SQLite test engine, one request at a time, instead of
+PostgreSQL. The cancer plan, its sessions and the overdue task were entered through the API, as for S8 and S9.
 
 | Image | What it is |
 |---|---|
@@ -143,6 +165,7 @@ build of the frontend, demo data, Playwright with Chromium. No mockup, no genera
 | `screen-overdue-*.jpg` | S8 |
 | `screen-cancer.jpg`, `screen-diabetes.jpg`, `screen-timeline.jpg` | Demo data plus S9 |
 | `screen-allergy-reminder.jpg`, `screen-clinic.jpg`, `screen-doctor-brief.jpg` | S10 and the two workspaces |
+| `screen-trust-receipt.jpg` | S14: the receipt of the dispense of 20, after "Verify now" and "Tamper test" |
 | `fictional-discharge-sheet.pdf`, `.jpg` | Written for this page, marked "DOCUMENT FICTIF". It is the file used in S3 |
 | `diagram-who-sees-what.svg` | Section 3, from `backend/app/security/policy.py` |
 | `diagram-life-of-a-fact.svg` | R5, R6 and N11 |
