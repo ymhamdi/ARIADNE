@@ -1,5 +1,6 @@
-"""Patient / Caregiver / Clinician RAG Q&A capability."""
+"""Patient / Caregiver / Clinician RAG + Structured Record Q&A capability."""
 
+from typing import Any
 from uuid import UUID
 
 from app.ai.gateway.interfaces import GatewayGenerationResult, ModelGatewayProtocol
@@ -17,8 +18,9 @@ def run_patient_qa(
     retriever: PermissionFilteredRetriever,
     gateway: ModelGatewayProtocol,
     prompt_spec: PromptTemplateSpec,
+    structured_context: dict[str, Any] | None = None,
 ) -> tuple[GatewayGenerationResult, list[RetrievedChunkDTO]]:
-    """Retrieve permitted chunks for patient_id and generate a cited Q&A draft."""
+    """Retrieve permitted chunks & permitted condition/core records for cited Q&A."""
     chunks = retriever.retrieve(
         patient_id=patient_id,
         allowed_categories=allowed_categories,
@@ -27,12 +29,25 @@ def run_patient_qa(
     )
     chunk_dicts = [c.model_dump(mode="json") for c in chunks]
     allowed_list = [c.value for c in sorted(allowed_categories, key=lambda x: x.value)]
+    permitted_context: dict[str, Any] = {"allowed_categories": allowed_list}
+    if structured_context:
+        for key in (
+            "allergies",
+            "general_conditions",
+            "observations",
+            "medications",
+            "open_tasks",
+            "condition_summaries",
+            "citations",
+        ):
+            if structured_context.get(key):
+                permitted_context[key] = structured_context[key]
     result = gateway.generate_cited(
         capability_name="patient_qa",
         system_prompt=prompt_spec.system_guardrails,
         user_prompt=f"[Language={request.language}] {request.question}",
         permitted_chunks=chunk_dicts,
-        permitted_context={"allowed_categories": allowed_list},
+        permitted_context=permitted_context,
         patient_id=patient_id,
     )
     return result, chunks

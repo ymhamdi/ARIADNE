@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { AIAssistantSlot } from "@/features/ai-assistant";
+import { CancerCasePanel } from "@/features/cancer";
+import { activateConditionCase } from "@/features/conditions";
+import { DiabetesCasePanel } from "@/features/diabetes";
 import {
   DoctorPatientWorkspace,
   USE_MOCKS,
@@ -36,7 +39,18 @@ export default function DoctorPatientPage() {
         patientId={patientId}
         api={api}
         coordinationApi={coordinationApi}
+        conditionRenderers={{
+          cancer: CancerCasePanel,
+          diabetes: DiabetesCasePanel,
+        }}
         aiAssistant={aiAssistant}
+        onActivateCondition={
+          USE_MOCKS
+            ? undefined
+            : async (moduleType) => {
+                await activateConditionCase(patientId, { module_type: moduleType }, getApiContext());
+              }
+        }
       />
     </AppShell>
   );

@@ -51,11 +51,13 @@ PROMPT_TEMPLATES: dict[str, PromptTemplateSpec] = {
     ),
     "patient_qa": PromptTemplateSpec(
         capability_name="patient_qa",
-        version="v1.0.0",
+        version="v1.1.0",
         system_guardrails=COMMON_SYSTEM_GUARDRAILS,
         instruction_template=(
-            "Answer the user question using only the permitted document chunks. "
-            "Return citations for every claim, or state insufficiency explicitly."
+            "Answer the user question using only the permitted document chunks and the permitted "
+            "structured records (allergies, general conditions, observations, medications, open "
+            "care tasks, and active oncology/diabetes condition summaries). Cite documents where "
+            "available, preserve verification_status, or state insufficiency explicitly."
         ),
         output_schema_ref="CitedQAResponseDTO",
     ),

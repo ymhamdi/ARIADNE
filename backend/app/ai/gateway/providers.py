@@ -325,21 +325,40 @@ class _LiveHTTPGatewayBase:
     def _post_json(
         self, url: str, headers: dict[str, str], payload: dict[str, Any]
     ) -> dict[str, Any]:
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json", **headers},
-            method="POST",
+        body = json.dumps(payload).encode("utf-8")
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            req = urllib.request.Request(
+                url,
+                data=body,
+                headers={"Content-Type": "application/json", **headers},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    return json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                last_exc = exc
+                if exc.code in {429, 502, 503, 504} and attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                raise WaselCareError(
+                    status_code=503,
+                    code=ErrorCode.AI_PROVIDER_UNAVAILABLE,
+                    message=f"Configured AI provider request failed: {exc}",
+                ) from exc
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+                last_exc = exc
+                raise WaselCareError(
+                    status_code=503,
+                    code=ErrorCode.AI_PROVIDER_UNAVAILABLE,
+                    message=f"Configured AI provider request failed: {exc}",
+                ) from exc
+        raise WaselCareError(
+            status_code=503,
+            code=ErrorCode.AI_PROVIDER_UNAVAILABLE,
+            message=f"Configured AI provider request failed: {last_exc}",
         )
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            raise WaselCareError(
-                status_code=503,
-                code=ErrorCode.AI_PROVIDER_UNAVAILABLE,
-                message=f"Configured AI provider request failed: {exc}",
-            ) from exc
 
 
 class GeminiModelGateway(_LiveHTTPGatewayBase):

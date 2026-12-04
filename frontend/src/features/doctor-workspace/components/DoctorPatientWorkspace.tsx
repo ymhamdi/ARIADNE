@@ -53,6 +53,8 @@ export interface DoctorPatientWorkspaceProps {
    * Left out in mock mode, where the tab explains that the AI module needs the live backend.
    */
   aiAssistant?: React.ReactNode;
+  /** Activates a specialty condition module (`cancer` or `diabetes`) for this patient. */
+  onActivateCondition?: (moduleType: "cancer" | "diabetes") => Promise<void>;
 }
 
 export function DoctorPatientWorkspace({
@@ -62,6 +64,7 @@ export function DoctorPatientWorkspace({
   initialTab = "overview",
   conditionRenderers = CLINICIAN_CONDITION_RENDERERS,
   aiAssistant,
+  onActivateCondition,
 }: DoctorPatientWorkspaceProps) {
   const [brief, setBrief] = useState<DoctorPatientBriefDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +72,8 @@ export function DoctorPatientWorkspace({
   const [taskRefresh, setTaskRefresh] = useState(0);
   const [plans, setPlans] = useState<CarePlanDTO[]>([]);
   const [overviewVisits, setOverviewVisits] = useState(0);
+  const [activatingModule, setActivatingModule] = useState<"cancer" | "diabetes" | null>(null);
+  const [activationError, setActivationError] = useState<string | null>(null);
   // Once opened, the note and the prescription stay mounted (hidden) while the doctor looks at other
   // tabs: an unsigned note and the one-time pharmacy code exist only in this page's memory.
   const [opened, setOpened] = useState<ReadonlySet<Tab>>(() => new Set([initialTab]));
@@ -145,12 +150,69 @@ export function DoctorPatientWorkspace({
       </nav>
 
       {tab === "overview" && (
-        <PatientBrief
-          brief={brief}
-          renderConditionSlot={(slot) => (
-            <ConditionSlotPanel {...slot} renderers={conditionRenderers} />
-          )}
-        />
+        <div className="space-y-4">
+          <PatientBrief
+            brief={brief}
+            renderConditionSlot={(slot) => (
+              <ConditionSlotPanel {...slot} renderers={conditionRenderers} />
+            )}
+          />
+          {onActivateCondition &&
+            (["diabetes", "cancer"] as const).some(
+              (mod) =>
+                brief.allowed_categories.includes(mod) &&
+                !brief.active_condition_cases.some(
+                  (c) => c.module_type === mod && c.status !== "closed",
+                ),
+            ) && (
+              <Card
+                title="Specialty condition modules"
+                subtitle="Activate condition-specific tracking (oncology regimens or diabetes glucose/HbA1c logs) for this patient."
+              >
+                {activationError && (
+                  <Alert tone="danger" className="mb-3">
+                    {activationError}
+                  </Alert>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {(["diabetes", "cancer"] as const).map((mod) => {
+                    const allowed = brief.allowed_categories.includes(mod);
+                    const alreadyOpen = brief.active_condition_cases.some(
+                      (c) => c.module_type === mod && c.status !== "closed",
+                    );
+                    if (!allowed || alreadyOpen) return null;
+                    return (
+                      <Button
+                        key={mod}
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={activatingModule !== null}
+                        onClick={async () => {
+                          setActivationError(null);
+                          setActivatingModule(mod);
+                          try {
+                            await onActivateCondition(mod);
+                            setOverviewVisits((n) => n + 1);
+                          } catch (err) {
+                            setActivationError(
+                              apiErrorMessage(err, `Could not activate ${MODULE_LABELS[mod]} module.`),
+                            );
+                          } finally {
+                            setActivatingModule(null);
+                          }
+                        }}
+                      >
+                        {activatingModule === mod
+                          ? `Activating ${MODULE_LABELS[mod]}…`
+                          : `+ Activate ${MODULE_LABELS[mod]} module`}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </Card>
+            )}
+        </div>
       )}
 
       {tab === "ai" &&

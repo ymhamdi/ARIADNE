@@ -222,6 +222,19 @@ class AIOrchestratorService:
             actor, patient_id=patient_id, action="ai.query"
         )
         prompt_spec = self._prompts.get_active_prompt("patient_qa")
+        structured_context, _ = gather_permitted_patient_context(
+            patient_id=patient_id,
+            actor=actor,
+            allowed_categories=allowed,
+            patient_core=self._patient_core,
+            medication_service=self._medication,
+            coordination_service=self._coordination,
+            condition_registry=self._condition_registry,
+            cancer_service=self._cancer,
+            diabetes_service=self._diabetes,
+            retriever=self._retriever,
+            query_hint=request.question,
+        )
         gw_result, chunks = run_patient_qa(
             patient_id=patient_id,
             request=request,
@@ -229,6 +242,7 @@ class AIOrchestratorService:
             retriever=self._retriever,
             gateway=self._gateway,
             prompt_spec=prompt_spec,
+            structured_context=structured_context,
         )
 
         answer = str(gw_result.content.get("answer", "")).strip()
@@ -241,12 +255,26 @@ class AIOrchestratorService:
         )
         valid_citations, had_unverified = validate_and_filter_citations(
             gw_result.citations,
-            permitted_pages_by_doc=self._pages_map_from_chunks(chunks),
+            permitted_pages_by_doc=self._permitted_doc_pages_with_context(
+                chunks, structured_context
+            ),
+        )
+        has_structured_records = any(
+            structured_context.get(k)
+            for k in (
+                "condition_summaries",
+                "allergies",
+                "general_conditions",
+                "observations",
+                "medications",
+                "open_tasks",
+            )
         )
         missing_cits = (
             not valid_citations
             and not insufficient
             and not gw_result.content.get("safety_refusal")
+            and (gw_result.provider == "mock" or bool(chunks) or not has_structured_records)
         )
         ai_status = (
             AIOutputStatus.NEEDS_REVIEW
@@ -267,6 +295,7 @@ class AIOrchestratorService:
                 "question": request.question,
                 "allowed_categories": sorted(c.value for c in allowed),
                 "chunk_ids": [str(c.chunk_id) for c in chunks],
+                "condition_count": len(structured_context.get("condition_summaries", [])),
             },
             output_json={
                 "answer": answer,
