@@ -12,7 +12,7 @@ from enum import Enum
 from typing import Any
 from uuid import UUID
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 
 from app.modules.coordination.schemas import AppointmentDTO, CareTaskDTO
 from app.modules.workspaces.ports import (
@@ -101,3 +101,37 @@ class PharmacyDispenseHistoryDTO(_UtcDTO):
     offset: int
     has_more: bool
     is_mock: bool
+
+
+class ClinicianShareQrCreate(BaseDTO):
+    suggested_categories: list[DataCategory] = Field(
+        default_factory=lambda: [
+            DataCategory.PROFILE,
+            DataCategory.ALLERGIES,
+            DataCategory.GENERAL_CONDITIONS,
+            DataCategory.MEDICATIONS,
+            DataCategory.DOCUMENTS,
+            DataCategory.ENCOUNTERS,
+        ],
+        min_length=1,
+    )
+
+
+class ClinicianShareQrDTO(_UtcDTO):
+    qr_token: str
+    share_path: str
+    expires_at: datetime
+    clinician_user_id: UUID
+    clinician_name: str
+    organization_id: UUID
+    organization_name: str
+    suggested_categories: list[DataCategory]
+
+
+class ClinicianShareQrResolveDTO(_UtcDTO):
+    clinician_user_id: UUID
+    clinician_name: str
+    organization_id: UUID
+    organization_name: str
+    suggested_categories: list[DataCategory]
+    expires_at: datetime

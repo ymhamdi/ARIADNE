@@ -2,11 +2,13 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { QRCodeSVG } from "qrcode.react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Alert, Button, Card } from "@/components/ui";
 import {
   PatientRoster,
   useDoctorWorkspaceApi,
+  type ClinicianShareQrDTO,
   type ProvisionalPatientCreatedDTO,
 } from "@/features/doctor-workspace";
 import { WaselCareApiError } from "@/lib/api-client/client";
@@ -25,6 +27,38 @@ export default function DoctorDashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<ProvisionalPatientCreatedDTO | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [shareQr, setShareQr] = useState<ClinicianShareQrDTO | null>(null);
+  const [qrLoading, setQrLoading] = useState(false);
+  const [qrError, setQrError] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  async function handleGenerateQr() {
+    if (!api.createShareQr) return;
+    setQrError(null);
+    setCopiedLink(false);
+    setQrLoading(true);
+    try {
+      const qr = await api.createShareQr();
+      setShareQr(qr);
+    } catch (err) {
+      if (err instanceof WaselCareApiError) {
+        setQrError(`${err.code}: ${err.message}`);
+      } else {
+        setQrError("Could not generate share QR code.");
+      }
+    } finally {
+      setQrLoading(false);
+    }
+  }
+
+  async function handleCopyShareLink(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
 
   async function handleAddPatient(e: React.FormEvent) {
     e.preventDefault();
@@ -66,18 +100,64 @@ export default function DoctorDashboardPage() {
             Select a patient below to review their longitudinal brief, condition modules, and care plan, or register a
             new provisional patient under your care.
           </p>
-          <Button
-            type="button"
-            variant={showAddForm ? "secondary" : "primary"}
-            size="sm"
-            onClick={() => {
-              setShowAddForm((v) => !v);
-              setError(null);
-            }}
-          >
-            {showAddForm ? "Close form" : "+ Add patient"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={qrLoading}
+              onClick={handleGenerateQr}
+            >
+              {qrLoading ? "Generating QR..." : shareQr ? "Refresh Share QR" : "Share QR with patient"}
+            </Button>
+            <Button
+              type="button"
+              variant={showAddForm ? "secondary" : "primary"}
+              size="sm"
+              onClick={() => {
+                setShowAddForm((v) => !v);
+                setError(null);
+              }}
+            >
+              {showAddForm ? "Close form" : "+ Add patient"}
+            </Button>
+          </div>
         </div>
+
+        {qrError && <Alert tone="danger">{qrError}</Alert>}
+
+        {shareQr && (() => {
+          const shareUrl = `${typeof window !== "undefined" ? window.location.origin : ""}${shareQr.share_path}`;
+          return (
+            <Card
+              title="Patient Access Share QR"
+              subtitle={`Ask the patient to scan this QR code to grant ${shareQr.clinician_name} (${shareQr.organization_name}) scoped access to their history.`}
+            >
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                <div className="shrink-0 self-start rounded-xl border border-stone-200 bg-white p-3">
+                  <QRCodeSVG value={shareUrl} size={152} />
+                </div>
+                <div className="space-y-3 text-sm text-stone-700">
+                  <p>
+                    The patient chooses which records to share and for how long before confirming. Expires at{" "}
+                    <strong>{new Date(shareQr.expires_at).toLocaleTimeString()}</strong>.
+                  </p>
+                  <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs break-all">
+                    {shareUrl}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" variant="secondary" onClick={() => handleCopyShareLink(shareUrl)}>
+                      {copiedLink ? "Copied link" : "Copy link"}
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setShareQr(null)}>
+                      Close
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          );
+        })()}
 
         {created && (
           <Alert tone="success" title="Provisional patient registered & linked to your care team">
@@ -89,14 +169,22 @@ export default function DoctorDashboardPage() {
                 is now on your roster.
               </p>
               {created.claim_code && (
-                <p>
-                  One-time patient claim code:{" "}
-                  <code className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-900">
-                    {created.claim_code}
-                  </code>{" "}
-                  (share with the patient so they can link their account via{" "}
-                  <code className="font-mono text-xs">/patients/claim</code>).
-                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-4">
+                  <div className="rounded-lg border border-emerald-200 bg-white p-2">
+                    <QRCodeSVG
+                      value={`${typeof window !== "undefined" ? window.location.origin : ""}/patient/claim?code=${encodeURIComponent(created.claim_code)}`}
+                      size={104}
+                    />
+                  </div>
+                  <p>
+                    One-time patient claim code:{" "}
+                    <code className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-900">
+                      {created.claim_code}
+                    </code>{" "}
+                    (patient can scan this QR code or enter the code at{" "}
+                    <code className="font-mono text-xs">/patient/claim</code>).
+                  </p>
+                </div>
               )}
               <div className="pt-1">
                 <Link

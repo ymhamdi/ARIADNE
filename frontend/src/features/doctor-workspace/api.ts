@@ -9,6 +9,7 @@ import { apiRequest, type ApiClientContext } from "@/lib/api-client/client";
 import type {
   ClinicalNoteCreate,
   ClinicalNoteDTO,
+  ClinicianShareQrDTO,
   DoctorPatientBriefDTO,
   DoctorRosterDTO,
   EncounterCreate,
@@ -27,6 +28,7 @@ export interface DoctorWorkspaceApi {
   createNote(encounterId: string, body: ClinicalNoteCreate): Promise<ClinicalNoteDTO>;
   issuePrescription(patientId: string, body: PrescriptionCreate): Promise<PrescriptionCreatedDTO>;
   registerPatient?(body: ProvisionalPatientCreate): Promise<ProvisionalPatientCreatedDTO>;
+  createShareQr?(suggestedCategories?: string[]): Promise<ClinicianShareQrDTO>;
 }
 
 /** Who the pharmacist sees on the prescription; Member 2's API takes both names from the request. */
@@ -61,5 +63,10 @@ export function createLiveDoctorWorkspaceApi(
         organization_name: prescriber.organizationName?.slice(0, ORGANIZATION_NAME_MAX) ?? null,
       }),
     registerPatient: (body) => post<ProvisionalPatientCreatedDTO>("/patients", body),
+    createShareQr: (suggestedCategories) =>
+      post<ClinicianShareQrDTO>(
+        "/workspaces/doctor/share-qr",
+        suggestedCategories ? { suggested_categories: suggestedCategories } : {},
+      ),
   };
 }

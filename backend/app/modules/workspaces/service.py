@@ -13,6 +13,7 @@ prescriptions, Member 4 coordination).
 """
 
 from collections.abc import Callable
+from datetime import datetime, timezone
 from typing import Any, TypeVar
 from uuid import UUID
 
@@ -28,13 +29,17 @@ from app.modules.workspaces.ports import (
 )
 from app.modules.workspaces.schemas import (
     BriefSection,
+    ClinicianShareQrCreate,
+    ClinicianShareQrDTO,
+    ClinicianShareQrResolveDTO,
     DoctorPatientBriefDTO,
     DoctorRosterDTO,
     DoctorRosterItemDTO,
     PharmacyDispenseHistoryDTO,
     PharmacyDispenseRecordDTO,
 )
-from app.security.interfaces import PolicyEngineProtocol
+from app.security.interfaces import PolicyEngineProtocol, UserDirectoryProtocol
+from app.security.tokens import create_clinician_share_token, decode_clinician_share_token
 from app.shared.enums import (
     ActorRole,
     AuditOutcome,
@@ -73,6 +78,8 @@ OPEN_TASK_STATUSES = frozenset(
 class WorkspaceAction:
     DOCTOR_ROSTER_READ = "workspace.doctor_roster.read"
     DOCTOR_BRIEF_READ = "workspace.doctor_brief.read"
+    DOCTOR_SHARE_QR_CREATE = "workspace.doctor_share_qr.create"
+    DOCTOR_SHARE_QR_RESOLVE = "workspace.doctor_share_qr.resolve"
     PHARMACY_HISTORY_READ = "workspace.pharmacy_dispense_history.read"
 
 
@@ -88,6 +95,7 @@ class WorkspaceService:
         medication: MedicationPort,
         conditions: ConditionRegistryPort,
         care_team: CareTeamDirectoryPort,
+        users: UserDirectoryProtocol | None = None,
     ) -> None:
         self._policy = policy
         self._audit = audit
@@ -97,6 +105,7 @@ class WorkspaceService:
         self._medication = medication
         self._conditions = conditions
         self._care_team = care_team
+        self._users = users
 
     # =========================================================================================
     # Doctor workspace
@@ -288,6 +297,105 @@ class WorkspaceService:
             offset=offset,
             has_more=offset + len(rows) < total,
             is_mock=_is_mock(self._medication),
+        )
+
+    def _resolve_clinician_and_org(
+        self, clinician_user_id: UUID, organization_id: UUID
+    ) -> tuple[str, str]:
+        org = self._orgs.get_organization(organization_id)
+        if org is None:
+            raise WaselCareError(
+                status_code=404,
+                code=ErrorCode.NOT_FOUND,
+                message="Organization not found or inactive.",
+            )
+        clinician_name = "Clinician"
+        if self._users is not None:
+            names = self._users.get_display_names([clinician_user_id])
+            clinician_name = names.get(clinician_user_id, clinician_name)
+        return clinician_name, org.name
+
+    def create_clinician_share_qr(
+        self,
+        *,
+        actor: ActorContext,
+        payload: ClinicianShareQrCreate,
+    ) -> ClinicianShareQrDTO:
+        self._require_role(
+            actor,
+            ActorRole.CLINICIAN,
+            action=WorkspaceAction.DOCTOR_SHARE_QR_CREATE,
+            resource_type="clinician_share_qr",
+        )
+        org_id = self._require_org(actor)
+        clinician_name, org_name = self._resolve_clinician_and_org(actor.user_id, org_id)
+        categories = [c.value for c in payload.suggested_categories]
+        token, expires_at = create_clinician_share_token(
+            clinician_user_id=actor.user_id,
+            organization_id=org_id,
+            suggested_categories=categories,
+        )
+        self._record(
+            actor,
+            action=WorkspaceAction.DOCTOR_SHARE_QR_CREATE,
+            resource_type="clinician_share_qr",
+        )
+        return ClinicianShareQrDTO(
+            qr_token=token,
+            share_path=f"/patient/share?token={token}",
+            expires_at=expires_at,
+            clinician_user_id=actor.user_id,
+            clinician_name=clinician_name,
+            organization_id=org_id,
+            organization_name=org_name,
+            suggested_categories=payload.suggested_categories,
+        )
+
+    def resolve_clinician_share_qr(
+        self,
+        *,
+        actor: ActorContext,
+        token: str,
+    ) -> ClinicianShareQrResolveDTO:
+        self._require_role(
+            actor,
+            ActorRole.PATIENT,
+            action=WorkspaceAction.DOCTOR_SHARE_QR_RESOLVE,
+            resource_type="clinician_share_qr",
+        )
+        claims = decode_clinician_share_token(token)
+        try:
+            clinician_id = UUID(str(claims["sub"]))
+            org_id = UUID(str(claims["org_id"]))
+            categories = [DataCategory(c) for c in claims.get("categories", [])]
+            exp_ts = int(claims["exp"])
+        except (ValueError, KeyError, TypeError) as exc:
+            raise WaselCareError(
+                status_code=400,
+                code=ErrorCode.VALIDATION_ERROR,
+                message="Malformed doctor share QR token.",
+            ) from exc
+
+        if not categories:
+            raise WaselCareError(
+                status_code=400,
+                code=ErrorCode.VALIDATION_ERROR,
+                message="Doctor share QR token has no suggested categories.",
+            )
+
+        clinician_name, org_name = self._resolve_clinician_and_org(clinician_id, org_id)
+        self._record(
+            actor,
+            action=WorkspaceAction.DOCTOR_SHARE_QR_RESOLVE,
+            resource_type="clinician_share_qr",
+        )
+        return ClinicianShareQrResolveDTO(
+            clinician_user_id=clinician_id,
+            clinician_name=clinician_name,
+            organization_id=org_id,
+            organization_name=org_name,
+            suggested_categories=categories,
+            expires_at=datetime.fromtimestamp(exp_ts, tz=timezone.utc),
         )
 
     # =========================================================================================

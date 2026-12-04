@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { Alert, Badge, Button } from "@/components/ui";
 import { WaselCareApiError } from "@/lib/api-client/client";
 import type { ClinicApi } from "@/features/clinic-workspace/api";
@@ -114,13 +115,21 @@ export function ProvisionalPatientForm({
       <div className="space-y-3">
         <Alert tone="success" title={`${created.name} registered`}>
           <Badge tone="warning">Provisional profile</Badge>
-          <p className="mt-2">Give the patient this claim code so they can link their own account:</p>
-          <p
-            className="mt-1 select-all break-all rounded-md bg-white/70 px-2 py-1 font-mono text-base"
-            aria-label="Claim code"
-          >
-            {created.result.claim_code}
-          </p>
+          <p className="mt-2">Give the patient this claim code or let them scan the QR code to link their account:</p>
+          <div className="mt-2 flex flex-wrap items-center gap-4">
+            <div className="rounded-lg border border-stone-200 bg-white p-2">
+              <QRCodeSVG
+                value={`${typeof window !== "undefined" ? window.location.origin : ""}/patient/claim?code=${encodeURIComponent(created.result.claim_code)}`}
+                size={112}
+              />
+            </div>
+            <p
+              className="select-all break-all rounded-md bg-white/70 px-2 py-1 font-mono text-base"
+              aria-label="Claim code"
+            >
+              {created.result.claim_code}
+            </p>
+          </div>
           <p className="mt-1 text-xs">It is shown only once and works only once.</p>
         </Alert>
         <div className="flex flex-wrap gap-2">

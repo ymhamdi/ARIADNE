@@ -7,7 +7,12 @@ The PolicyEngine is the coordination one, whose patient-owner lookup goes throug
 
 from fastapi import Depends
 
-from app.core.dependencies import get_audit_service, get_consent_service, get_org_service
+from app.core.dependencies import (
+    get_audit_service,
+    get_consent_service,
+    get_org_service,
+    get_user_directory,
+)
 from app.modules.audit.interfaces import AuditServiceProtocol
 from app.modules.condition_registry.dependencies import get_condition_registry_service
 from app.modules.condition_registry.interfaces import ConditionRegistryServiceProtocol
@@ -34,7 +39,7 @@ from app.modules.workspaces.ports import (
     PatientDirectoryPort,
 )
 from app.modules.workspaces.service import WorkspaceService
-from app.security.interfaces import ConsentServiceProtocol, PolicyEngineProtocol
+from app.security.interfaces import ConsentServiceProtocol, PolicyEngineProtocol, UserDirectoryProtocol
 
 
 def get_patient_directory(
@@ -75,6 +80,7 @@ def get_workspace_service(
     medication: MedicationPort = Depends(get_medication),
     conditions: ConditionRegistryPort = Depends(get_condition_registry),
     care_team: CareTeamDirectoryPort = Depends(get_care_team_directory),
+    users: UserDirectoryProtocol = Depends(get_user_directory),
 ) -> WorkspaceService:
     return WorkspaceService(
         policy=policy,
@@ -85,4 +91,5 @@ def get_workspace_service(
         medication=medication,
         conditions=conditions,
         care_team=care_team,
+        users=users,
     )

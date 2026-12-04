@@ -80,6 +80,26 @@ export interface ProvisionalPatientCreatedDTO {
   claim_code: string | null;
 }
 
+export interface ClinicianShareQrDTO {
+  qr_token: string;
+  share_path: string;
+  expires_at: string;
+  clinician_user_id: string;
+  clinician_name: string;
+  organization_id: string;
+  organization_name: string;
+  suggested_categories: DataCategory[];
+}
+
+export interface ClinicianShareQrResolveDTO {
+  clinician_user_id: string;
+  clinician_name: string;
+  organization_id: string;
+  organization_name: string;
+  suggested_categories: DataCategory[];
+  expires_at: string;
+}
+
 export interface DoctorRosterItemDTO {
   patient_id: string;
   display_name: string | null;

@@ -11,6 +11,9 @@ from fastapi import APIRouter, Depends, Query
 from app.core.dependencies import get_actor_context
 from app.modules.workspaces.dependencies import get_workspace_service
 from app.modules.workspaces.schemas import (
+    ClinicianShareQrCreate,
+    ClinicianShareQrDTO,
+    ClinicianShareQrResolveDTO,
     DoctorPatientBriefDTO,
     DoctorRosterDTO,
     PharmacyDispenseHistoryDTO,
@@ -36,6 +39,27 @@ def get_doctor_brief(
     service: WorkspaceService = Depends(get_workspace_service),
 ) -> DoctorPatientBriefDTO:
     return service.get_doctor_brief(patient_id, actor=actor)
+
+
+@router.post("/doctor/share-qr", response_model=ClinicianShareQrDTO)
+def create_doctor_share_qr(
+    payload: ClinicianShareQrCreate | None = None,
+    actor: ActorContext = Depends(get_actor_context),
+    service: WorkspaceService = Depends(get_workspace_service),
+) -> ClinicianShareQrDTO:
+    return service.create_clinician_share_qr(
+        actor=actor,
+        payload=payload or ClinicianShareQrCreate(),
+    )
+
+
+@router.get("/share-qr/resolve", response_model=ClinicianShareQrResolveDTO)
+def resolve_doctor_share_qr(
+    token: str = Query(min_length=16),
+    actor: ActorContext = Depends(get_actor_context),
+    service: WorkspaceService = Depends(get_workspace_service),
+) -> ClinicianShareQrResolveDTO:
+    return service.resolve_clinician_share_qr(actor=actor, token=token)
 
 
 @router.get("/pharmacy/dispense-history", response_model=PharmacyDispenseHistoryDTO)

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, Mail, Users } from "lucide-react";
+import { ChevronDown, Mail, QrCode, Stethoscope, Users } from "lucide-react";
 import { Alert, Button } from "@/components/ui";
 import {
   DataSourceTag,
@@ -44,6 +44,7 @@ function describeEvent(e: AccessEventDTO): string {
 }
 
 export function SharingCenter({ patientId, api }: SharingCenterProps) {
+  const [shareInput, setShareInput] = useState("");
   const {
     grants,
     history,
@@ -56,6 +57,22 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
     cancelInvitation,
   } = useSharing(api, patientId);
 
+  function handleOpenShareToken(e: React.FormEvent) {
+    e.preventDefault();
+    const raw = shareInput.trim();
+    if (!raw) return;
+    let token = raw;
+    try {
+      if (raw.includes("token=")) {
+        const url = new URL(raw, window.location.origin);
+        token = url.searchParams.get("token") ?? raw;
+      }
+    } catch {
+      // treat raw as token
+    }
+    window.location.assign(`/patient/share?token=${encodeURIComponent(token)}`);
+  }
+
   return (
     <div className="space-y-8">
       <PageHeader
@@ -67,6 +84,48 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
 
       <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
         <div className="space-y-8 lg:col-span-7">
+          <section aria-labelledby="doctors-heading" className="space-y-4">
+            <h2 id="doctors-heading" className={`${SECTION_HEADING} border-b border-stone-200/80 pb-3`}>
+              Doctors &amp; clinics with access
+            </h2>
+
+            {grants.status === "ready" && (() => {
+              const docGrants = grants.data.filter(
+                (g) =>
+                  g.status === "active" &&
+                  (g.grant_type === "clinician_share" || g.grant_type === "organization_share"),
+              );
+              return docGrants.length === 0 ? (
+                <EmptyState icon={<Stethoscope />} title="No QR-shared doctors yet.">
+                  Scan your doctor&apos;s Share QR code or paste their share link below to grant scoped access to your history.
+                </EmptyState>
+              ) : (
+                <ul aria-label="Active shared doctors" className="space-y-3">
+                  {docGrants.map((g) => (
+                    <li key={g.id}>
+                      <GrantCard grant={g} onRevoke={revoke} />
+                    </li>
+                  ))}
+                </ul>
+              );
+            })()}
+
+            <form onSubmit={handleOpenShareToken} className="flex flex-wrap gap-2 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+              <QrCode aria-hidden="true" className="mt-2 h-4 w-4 shrink-0 text-stone-500" />
+              <input
+                type="text"
+                value={shareInput}
+                onChange={(e) => setShareInput(e.target.value)}
+                placeholder="Paste doctor's share link or token"
+                aria-label="Doctor share link or token"
+                className="min-w-[200px] flex-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm focus:border-teal-700 focus:outline-none"
+              />
+              <Button type="submit" size="sm" variant="secondary" disabled={!shareInput.trim()}>
+                Review &amp; Approve
+              </Button>
+            </form>
+          </section>
+
           <section aria-labelledby="caregivers-heading" className="space-y-4">
             <h2 id="caregivers-heading" className={`${SECTION_HEADING} border-b border-stone-200/80 pb-3`}>
               Caregivers with access
@@ -76,7 +135,9 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
             {grants.status === "error" && <ErrorBlock error={grants.error} onRetry={retryGrants} />}
 
             {grants.status === "ready" && (() => {
-              const active = grants.data.filter((g) => g.status === "active");
+              const active = grants.data.filter(
+                (g) => g.status === "active" && g.grant_type === "caregiver_delegation",
+              );
               const past = grants.data.filter((g) => g.status !== "active");
               return (
                 <>
