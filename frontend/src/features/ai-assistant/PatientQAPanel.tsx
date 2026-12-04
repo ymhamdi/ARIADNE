@@ -48,7 +48,7 @@ export function PatientQAPanel({
 
   return (
     <Card
-      title="Ask about your records"
+      title="Ask about the record"
       subtitle="Answers come only from records this account may see, each with its source. Never a diagnosis or a dose instruction."
       action={response ? <AIStatusBadge status={response.ai_status} /> : undefined}
     >

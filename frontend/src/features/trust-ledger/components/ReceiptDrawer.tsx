@@ -14,7 +14,10 @@ export interface ReceiptDrawerProps {
 interface CheckView {
   ok: boolean;
   text: string;
+  /** Plain-language explanation. */
   detail?: string;
+  /** A hash to show in monospace. */
+  hash?: string | null;
 }
 
 /** Changes exactly one character of one value, in a copy. The receipt itself is never touched. */
@@ -37,11 +40,15 @@ export function tamperedCopy(payload: TrustPayload): { copy: TrustPayload; field
   return { copy, field: "__tampered" };
 }
 
-function Row({ label, value, mono = true }: { label: string; value: string; mono?: boolean }) {
+/** One receipt field: the value in monospace (it is data), an optional note in the reading face. */
+function Row({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="grid gap-0.5 py-2 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-      <dt className="text-xs font-medium text-stone-500">{label}</dt>
-      <dd className={`break-all text-sm text-stone-900 ${mono ? "font-mono text-[12.5px]" : ""}`}>{value}</dd>
+    <div className="grid gap-0.5 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-3">
+      <dt className="text-sm text-stone-500">{label}</dt>
+      <dd className="text-sm text-stone-900">
+        <span className="break-all font-mono text-[12.5px] leading-relaxed">{value}</span>
+        {note && <span className="ml-1.5 text-xs text-stone-500">{note}</span>}
+      </dd>
     </div>
   );
 }
@@ -58,7 +65,12 @@ function Result({ check }: { check: CheckView }) {
         <span aria-hidden="true">{check.ok ? "✓ " : "✗ "}</span>
         {check.text}
       </p>
-      {check.detail && <p className="mt-1 break-all font-mono text-[12px]">{check.detail}</p>}
+      {check.detail && <p className="mt-1">{check.detail}</p>}
+      {check.hash && (
+        <p className="mt-1 text-xs">
+          Recomputed hash <span className="break-all font-mono">{check.hash}</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -95,7 +107,8 @@ export function ReceiptDrawer({ receipt, onClose }: ReceiptDrawerProps) {
       text: result.ok
         ? "Unexpected: the changed copy still verified"
         : `Changed one character of "${field}" in a copy: verification fails`,
-      detail: `${result.reason} Recomputed hash ${result.recomputedHash ?? "—"}. The stored receipt was not changed.`,
+      detail: `${result.reason} The stored receipt was not changed.`,
+      hash: result.recomputedHash,
     });
     setBusy(false);
   }
@@ -111,12 +124,13 @@ export function ReceiptDrawer({ receipt, onClose }: ReceiptDrawerProps) {
       >
         <header className="flex items-start justify-between gap-3 border-b border-stone-200 px-5 py-4">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-violet-700">
-              Receipt · Hedera (simulated)
-            </p>
-            <h2 id={titleId} className="mt-1 text-lg font-semibold text-stone-900">
+            <h2 id={titleId} className="font-[family-name:var(--font-display),ui-serif,Georgia,serif] text-xl font-medium text-stone-900">
               {ACTION_LABELS[receipt.kind]}
             </h2>
+            <p className="mt-1 inline-flex items-center gap-1.5 rounded-[4px] border border-violet-300 bg-violet-50 px-2 py-0.5 font-mono text-[11px] font-medium text-violet-900">
+              <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
+              Receipt · Hedera (simulated)
+            </p>
           </div>
           <button
             ref={closeButton}
@@ -140,15 +154,15 @@ export function ReceiptDrawer({ receipt, onClose }: ReceiptDrawerProps) {
           <dl className="divide-y divide-stone-100">
             <Row label="Content hash (SHA-256)" value={receipt.record.hash} />
             <Row label="Algorithm" value={receipt.record.algorithm} />
-            <Row label="Signer key" value={`${receipt.signerFingerprint} · ${receipt.actor}, this session`} />
-            <Row label="Topic" value={`${receipt.topicId} (simulated)`} />
-            <Row label="Transaction ID" value={`${receipt.transactionId} (simulated)`} />
+            <Row label="Signer key" value={receipt.signerFingerprint} note={`${receipt.actor}, this browser session`} />
+            <Row label="Topic" value={receipt.topicId} note="simulated" />
+            <Row label="Transaction ID" value={receipt.transactionId} note="simulated" />
             <Row label="Sequence number" value={String(receipt.sequenceNumber)} />
-            <Row label="Consensus time" value={`${receipt.consensusTimestamp} (simulated)`} />
+            <Row label="Consensus time" value={receipt.consensusTimestamp} note="simulated" />
             <Row label="Running hash (SHA-384)" value={receipt.runningHash} />
           </dl>
 
-          <p className="text-xs text-stone-500" aria-disabled="true">
+          <p className="text-sm text-stone-500" aria-disabled="true">
             Explorer link available in testnet mode
           </p>
 
