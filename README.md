@@ -14,7 +14,7 @@ and relatives each open their own view of it. AI reads the paperwork and drafts;
 <img src="assets/readme/hero.jpg" width="100%" alt="The same patient record opened by four accounts. Salma sees her whole record, Dr. Amira sees the clinical brief, Sami the caregiver sees only tasks and appointments under the initials S. T., and Karim the pharmacist sees one prescription.">
 
 **5** workspaces on one record · **12** data categories checked on the server · **92** API operations<br>
-**518** automated tests pass, 0 fail · **86** of them check that someone is *refused*
+**534** automated tests pass, 0 fail · **86** of them check that someone is *refused*
 
 <sub>Real captures, synthetic data. Every number has its source in <a href="docs/readme-facts.md">docs/readme-facts.md</a>.</sub>
 
@@ -163,7 +163,27 @@ A date passed and nobody wrote anything. That does not mean Salma forgot. Both s
 </tr>
 </table>
 
-## 08 · Ten rules. Each has its test.
+## 08 · Signed. And you can check it.
+
+Karim dispenses 20. His browser signs the action with its own key and files a receipt in the style of Hedera, a
+public ledger. **The signature is real. The ledger is not**: nothing leaves the browser, and the screen says
+"simulated".
+
+<img src="assets/readme/screen-trust-receipt.jpg" width="55%" align="right" alt="Receipt drawer for Medicine dispensed: content hash, Ed25519, signer key, topic and transaction marked simulated, sequence 1, running hash. Verify now shows Signature valid. Tamper test shows: changed one character in a copy, verification fails.">
+
+1. **A signed action.** A seal reads "Signed · Hedera (simulated)". Notes, dispenses, confirmed facts and changes
+   of access get one, after the server said yes.
+2. **Its receipt.** The hash, the key, a topic and a transaction number, a sequence number and a running hash.
+3. **"Verify now".** The browser recomputes the hash and checks the signature. ✓
+4. **"Tamper test".** It changes one character in a copy and checks again. ✗
+
+The seal is not a verification status. "Patient Confirmed" still means a person confirmed it.
+
+More: [the trust ledger](frontend/src/features/trust-ledger/README.md)
+
+<br clear="right">
+
+## 09 · Ten rules. Each has its test.
 
 | Check | Rule | Test |
 |---|---|---|
@@ -245,6 +265,8 @@ Also available: `clinic.nadia@waselcare.test` (clinic staff) and `admin@waselcar
 | Reminders | **Stored, never sent** |
 | Caregiver code | **Handed over in person.** No email, no SMS |
 | "Ask the prescriber" | **Not available.** The pharmacy screen says so |
+| Signatures and hashes | *Real.* Web Crypto in the browser, checked on screen. |
+| Hedera anchoring | *Simulated.* No network call, no HBAR; topic and transaction IDs are generated locally. The screen says so. |
 
 > [!WARNING]
 > Turning on Gemini sends record content to a cloud service abroad. Keep `LLM_PROVIDER`, `EMBEDDING_PROVIDER` and
@@ -260,6 +282,8 @@ Also available: `clinic.nadia@waselcare.test` (clinic staff) and `admin@waselcar
 - **Care teams are open inside a clinic**: any clinician or staff member can add a colleague to a care team if they have
   the patient's identifier.
 - **The AI safety filter is four hand-written patterns**, in English and French only.
+- **Signing keys live in the browser session** and are not tied to a verified identity. A reload makes new keys.
+- **The backend does not check signatures yet.** They are shown and checked on screen only.
 - Follow-ups planned in the cancer and diabetes modules do not create care tasks. Clinic staff have no patient list. The
   interface is in English only. The insurance workspace is deferred.
 
@@ -269,6 +293,8 @@ Also available: `clinic.nadia@waselcare.test` (clinic staff) and `admin@waselcar
 - **Frontend:** Next.js, React, Tailwind CSS, Lucide icons, TypeScript, Vitest. Fonts: Newsreader and Instrument Sans.
 - **Data:** no dataset. Everything in the demo is invented.
 - **AI use:** built with the help of Claude Code and other AI coding agents, under the rules in [AGENTS.md](AGENTS.md).
+  The interface was reviewed and polished with the Impeccable design skill; who the product serves is in
+  [PRODUCT.md](PRODUCT.md), the visual rules in [DESIGN.md](DESIGN.md).
 - **Not endorsed by** HackNHeal, Android Club INSAT, Symbio INSAT, Afrobarometer or any health institution.
 - **License:** [MIT](LICENSE).
 
@@ -306,6 +332,7 @@ backend/scripts/       demo data
 backend/tests/         tests (some modules keep theirs next to the code)
 frontend/src/app/      pages, one route group per workspace
 frontend/src/features/ screens, one folder per feature
+frontend/src/features/trust-ledger/  signatures and receipts (real crypto, simulated ledger)
 docs/                  architecture, contracts, security, AI, workflows, team
 assets/readme/         images of this page
 ```
