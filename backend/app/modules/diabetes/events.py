@@ -1,5 +1,6 @@
 """Domain event subscribers for `diabetes` (FactConfirmed promotion)."""
 
+import logging
 import re
 from datetime import date, datetime
 from uuid import UUID
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.db import get_session_factory
 from app.events.bus import EventBusProtocol
 from app.events.schemas import DomainEvent
+from app.modules.audit.schemas import AuditEventCreate
 from app.modules.audit.service import AuditService
 from app.modules.condition_registry.service import ConditionRegistryService
 from app.modules.diabetes.enums import (
@@ -19,21 +21,32 @@ from app.modules.diabetes.enums import (
     GlucoseUnit,
 )
 from app.modules.diabetes.models import DiabetesCase, GlucoseReading, HbA1cRecord
-from app.modules.diabetes.schemas import MAX_GLUCOSE_MG_DL, convert_to_mg_dl
+from app.modules.diabetes.service import convert_to_mg_dl
 from app.modules.organizations.service import OrganizationService
 from app.modules.patient_core.service import PatientCoreService
 from app.security.policy import PolicyEngine
 from app.shared.enums import (
+    AccessPurpose,
     ActorRole,
+    AuditOutcome,
     ConditionCaseStatus,
     ConditionModuleType,
     DataCategory,
     VerificationStatus,
 )
+from app.shared.errors import WaselCareError
 from app.shared.time import ensure_utc
 
-_HBA1C_RE = re.compile(r"\b(hb\s*a1c|a1c|hemoglobin\s+a1c|glycated\s+hemoglobin)\b", re.IGNORECASE)
-_GLUCOSE_RE = re.compile(r"\b(glucose|glyc[eé]mie|blood\s+sugar)\b", re.IGNORECASE)
+logger = logging.getLogger(__name__)
+
+_HBA1C_RE = re.compile(
+    r"\b(hb\s*a1c|a1c|ha?emoglobin\s+a1c|glyc(?:at|osyl)ed\s+ha?emoglobin|h[eé]moglobine\s+glyqu[eé]e)\b",
+    re.IGNORECASE,
+)
+_GLUCOSE_RE = re.compile(
+    r"\b(glucose|glyc[eé]mi\w*|blood\s+sugar|fbg|fpg)\b",
+    re.IGNORECASE,
+)
 _DIABETES_RE = re.compile(r"\b(diabet\w*)\b", re.IGNORECASE)
 
 
@@ -93,6 +106,16 @@ def register_diabetes_event_handlers(
     """Promote confirmed HbA1c, glucose, and diabetes condition facts into `diabetes` tables."""
 
     def on_fact_confirmed(event: DomainEvent) -> None:
+        # A promotion failure must never fail the user's fact review (already committed upstream)
+        # nor stop later FactConfirmed subscribers; the fact stays in patient_core either way.
+        try:
+            _promote(event)
+        except Exception:
+            logger.exception(
+                "diabetes.fact_confirmed promotion failed event_id=%s", event.event_id
+            )
+
+    def _promote(event: DomainEvent) -> None:
         if event.patient_id is None:
             return
         payload = event.payload
@@ -118,6 +141,7 @@ def register_diabetes_event_handlers(
         fact_id = UUID(str(payload["fact_id"]))
         doc_id = UUID(str(payload["document_id"])) if payload.get("document_id") else None
         reviewer_id = UUID(str(payload["reviewer_user_id"]))
+        org_id = UUID(str(payload["organization_id"])) if payload.get("organization_id") else None
         reviewer_role = (
             ActorRole(str(payload["reviewer_role"]))
             if payload.get("reviewer_role")
@@ -154,6 +178,31 @@ def register_diabetes_event_handlers(
             if diabetes_case is None:
                 return
 
+            def _audit_write(resource_type: str, resource_id: UUID) -> None:
+                audit.record_event(
+                    AuditEventCreate(
+                        actor_user_id=reviewer_id,
+                        actor_role=reviewer_role,
+                        organization_id=org_id,
+                        patient_id=event.patient_id,
+                        action="diabetes.fact_promoted",
+                        resource_type=resource_type,
+                        resource_id=str(resource_id),
+                        purpose=(
+                            AccessPurpose.SELF_MANAGEMENT
+                            if reviewer_role == ActorRole.PATIENT
+                            else AccessPurpose.TREATMENT
+                        ),
+                        outcome=AuditOutcome.ALLOWED,
+                        request_id=str(event.correlation_id or event.event_id),
+                        metadata_json={
+                            "source_fact_id": str(fact_id),
+                            "source_document_id": str(doc_id) if doc_id else None,
+                            "condition_case_id": str(diabetes_case.id),
+                        },
+                    )
+                )
+
             if fact_category in {DataCategory.GENERAL_CONDITIONS.value, "conditions"}:
                 label = str(value.get("label") or value.get("condition") or "").strip()
                 if not label or not _DIABETES_RE.search(label):
@@ -162,17 +211,18 @@ def register_diabetes_event_handlers(
                 if existing_profile is not None:
                     return
                 dtype = _infer_diabetes_type(label)
-                db.add(
-                    DiabetesCase(
+                profile = DiabetesCase(
                         condition_case_id=diabetes_case.id,
                         patient_id=event.patient_id,
                         diabetes_type=dtype.value,
                         verification_status=verification.value,
                         recorded_by_user_id=reviewer_id,
                         recorded_by_role=reviewer_role.value,
-                    )
                 )
+                # Clinician targets (target_fasting_min/max) stay unset: pending clinician setup.
+                db.add(profile)
                 db.commit()
+                _audit_write("diabetes_case", diabetes_case.id)
                 return
 
             # Observations / labs promotion (HbA1c & blood glucose)
@@ -203,6 +253,7 @@ def register_diabetes_event_handlers(
                 db.add(rec)
                 db.commit()
                 db.refresh(rec)
+                _audit_write("hba1c_record", rec.id)
                 event_bus.publish(
                     DomainEvent(
                         event_name="ConditionMeasurementRecorded",
@@ -231,19 +282,28 @@ def register_diabetes_event_handlers(
                     if "mmol" in raw_unit
                     else GlucoseUnit.MG_DL
                 )
-                mg_dl = convert_to_mg_dl(num, unit)
-                if mg_dl > MAX_GLUCOSE_MG_DL:
-                    return
+                try:
+                    mg_dl = convert_to_mg_dl(num, unit)
+                except WaselCareError:
+                    return  # out of physiological bounds: leave for human review
+                ctx = _infer_glucose_context(code_and_label)
+                # Provenance tag doubles as an idempotency key: re-confirming / correcting the
+                # same document fact must not duplicate readings even when no date was extracted.
+                source_tag = (
+                    f"Document extraction · doc {str(doc_id)[:8]}"
+                    if doc_id
+                    else "Document extraction"
+                )
                 dup = db.execute(
                     select(GlucoseReading.id).where(
                         GlucoseReading.condition_case_id == diabetes_case.id,
                         GlucoseReading.value_mg_dl == mg_dl,
-                        GlucoseReading.measured_at == effective_at,
+                        GlucoseReading.context == ctx.value,
+                        GlucoseReading.source_device == source_tag,
                     )
-                ).scalar_one_or_none()
+                ).first()
                 if dup is not None:
                     return
-                ctx = _infer_glucose_context(code_and_label)
                 reading = GlucoseReading(
                     condition_case_id=diabetes_case.id,
                     patient_id=event.patient_id,
@@ -252,7 +312,7 @@ def register_diabetes_event_handlers(
                     original_unit=unit.value,
                     measured_at=effective_at,
                     context=ctx.value,
-                    source_device="Document extraction",
+                    source_device=source_tag,
                     verification_status=verification.value,
                     recorded_by_user_id=reviewer_id,
                     recorded_by_role=reviewer_role.value,
@@ -260,6 +320,7 @@ def register_diabetes_event_handlers(
                 db.add(reading)
                 db.commit()
                 db.refresh(reading)
+                _audit_write("glucose_reading", reading.id)
                 event_bus.publish(
                     DomainEvent(
                         event_name="ConditionMeasurementRecorded",
@@ -279,6 +340,9 @@ def register_diabetes_event_handlers(
                         },
                     )
                 )
+        except Exception:
+            db.rollback()
+            raise
         finally:
             db.close()
 
