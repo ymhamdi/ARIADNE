@@ -5,6 +5,8 @@ import { Alert, Badge, Button } from "@/components/ui";
 import { WaselCareApiError } from "@/lib/api-client/client";
 import { newIdempotencyKey, type PharmacyApi } from "@/features/pharmacy-workspace/api";
 import { applyDispense } from "@/features/pharmacy-workspace/dispense";
+import { recordTrustedAction } from "@/features/trust-ledger/actions";
+import { RecordTrustSeal } from "@/features/trust-ledger/components/TrustSeal";
 import type {
   DispenseEventDTO,
   PharmacyPrescriptionDTO,
@@ -82,6 +84,8 @@ function DispenseLine({
   const [busy, setBusy] = useState(false);
   /** A dispense whose answer was lost. Only the same quantity with the same key may be sent again. */
   const [unanswered, setUnanswered] = useState<Attempt | null>(null);
+  /** The last dispense recorded from this line, for its receipt. */
+  const [lastDispenseId, setLastDispenseId] = useState<string | null>(null);
   const state = lineState(line);
   const inputId = `qty-${line.id}`;
 
@@ -118,6 +122,21 @@ function DispenseLine({
           : `Dispensed ${attempt.quantity}. Line fully dispensed.`,
       });
       onDispensed(event);
+      setLastDispenseId(event.id);
+      // Receipt AFTER the server recorded the dispense; never blocks it.
+      void recordTrustedAction({
+        kind: "prescription.dispensed",
+        actor: "pharmacist",
+        subjectId: event.id,
+        payload: {
+          dispense_id: event.id,
+          prescription_id: prescription.prescription_id,
+          prescription_line_id: event.prescription_line_id,
+          dispensed_quantity: event.dispensed_quantity,
+          dispense_type: event.dispense_type,
+          dispensed_at: event.dispensed_at,
+        },
+      });
     } catch (err) {
       await explain(err, attempt);
     } finally {
@@ -182,6 +201,7 @@ function DispenseLine({
           {message.text}
         </Alert>
       )}
+      {message?.tone === "success" && lastDispenseId && <RecordTrustSeal subjectId={lastDispenseId} className="mt-2" />}
       {unanswered && (
         <Button size="sm" className="mt-3" disabled={busy} onClick={() => send(unanswered)}>
           Check this dispense of {unanswered.quantity} again

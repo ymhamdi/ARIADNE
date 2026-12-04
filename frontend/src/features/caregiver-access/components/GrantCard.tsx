@@ -6,6 +6,8 @@ import { Alert, Button } from "@/components/ui";
 import { describeApiError, formatDateOnly } from "@/features/patient-dashboard";
 import { describeActions } from "@/features/caregiver-access/permissions";
 import type { AccessGrantDTO, GrantStatus } from "@/features/caregiver-access/types";
+import { recordTrustedAction } from "@/features/trust-ledger/actions";
+import { RecordTrustSeal } from "@/features/trust-ledger/components/TrustSeal";
 
 const STATUS: Record<GrantStatus, { label: string; className: string }> = {
   active: { label: "Active", className: "border-brand-100 bg-brand-50 text-brand-700" },
@@ -43,6 +45,18 @@ export function GrantCard({ grant, onRevoke }: GrantCardProps) {
     try {
       await onRevoke(grant.id);
       setConfirming(false);
+      // Receipt AFTER the server removed the access; never blocks it.
+      void recordTrustedAction({
+        kind: "consent.revoked",
+        actor: "patient",
+        subjectId: grant.id,
+        payload: {
+          grant_id: grant.id,
+          patient_id: grant.patient_id,
+          grantee_user_id: grant.grantee_user_id,
+          decision: "revoked",
+        },
+      });
     } catch (err) {
       const view = describeApiError(err);
       setError(`${view.title}: ${view.message}`);
@@ -86,6 +100,8 @@ export function GrantCard({ grant, onRevoke }: GrantCardProps) {
           {status.label}
         </span>
       </div>
+
+      <RecordTrustSeal subjectId={grant.id} className="mt-3" />
 
       <ul aria-label="What they can do" className="mt-4 space-y-1.5">
         {describeActions(grant.permitted_actions).map((label) => (

@@ -140,7 +140,8 @@ describe("<PharmacyWorkspace /> dispensing", () => {
       await within(line("Amlodipine (synthetic)")).findByText("Dispensed 30. Line fully dispensed."),
     ).toBeInTheDocument();
     expect(within(line("Amlodipine (synthetic)")).getByText("Dispensed")).toBeInTheDocument();
-    expect(within(line("Amlodipine (synthetic)")).queryByRole("button")).not.toBeInTheDocument();
+    // No dispense control is left. (The receipt seal is a button too, but it dispenses nothing.)
+    expect(within(line("Amlodipine (synthetic)")).queryByRole("button", { name: /dispense/i })).not.toBeInTheDocument();
 
     fireEvent.click(within(line("Metformin (synthetic)")).getByRole("button", { name: "Dispense all remaining (90)" }));
     expect(await screen.findByText("Fully dispensed")).toBeInTheDocument();

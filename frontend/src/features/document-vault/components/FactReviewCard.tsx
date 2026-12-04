@@ -7,6 +7,31 @@ import { describeDocumentError } from "@/features/document-vault/errors";
 import { factCategoryLabel, formatFactValue, humanize } from "@/features/document-vault/format";
 import { FactCorrectionForm } from "@/features/document-vault/components/FactCorrectionForm";
 import type { ExtractedFactDTO, FactReviewRequest, FactValue } from "@/features/document-vault/types";
+import { canonicalHash } from "@/features/trust-ledger/canonical";
+import { recordTrustedAction } from "@/features/trust-ledger/actions";
+import { RecordTrustSeal } from "@/features/trust-ledger/components/TrustSeal";
+
+/** Receipt AFTER the server recorded the review. Never blocks it; a failure shows "Not signed". */
+async function signFactReview(fact: ExtractedFactDTO, body: FactReviewRequest): Promise<void> {
+  if (body.decision !== "confirmed" && body.decision !== "corrected") return;
+  try {
+    await recordTrustedAction({
+      kind: body.decision === "confirmed" ? "fact.confirmed" : "fact.corrected",
+      actor: "patient",
+      subjectId: fact.id,
+      payload: {
+        fact_id: fact.id,
+        document_id: fact.document_id,
+        fact_category: String(fact.fact_category),
+        decision: body.decision,
+        extracted_value_sha256: await canonicalHash(fact.extracted_value_json),
+        corrected_value_sha256: body.corrected_value_json ? await canonicalHash(body.corrected_value_json) : null,
+      },
+    });
+  } catch {
+    // recordTrustedAction already turns failures into a "Not signed" seal.
+  }
+}
 
 export interface FactReviewCardProps {
   fact: ExtractedFactDTO;
@@ -47,6 +72,7 @@ export function FactReviewCard({ fact, onReview, correction = null }: FactReview
     try {
       await onReview(fact.id, body);
       setMode("idle");
+      void signFactReview(fact, body);
     } catch (err) {
       const view = describeDocumentError(err);
       setError(`${view.title}: ${view.message}`);
@@ -64,7 +90,10 @@ export function FactReviewCard({ fact, onReview, correction = null }: FactReview
         <h3 id={titleId} className={`${DISPLAY} text-lg font-medium leading-tight text-stone-900`}>
           {factCategoryLabel(fact.fact_category)}
         </h3>
-        <ProvenanceBadge status={fact.review_status} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ProvenanceBadge status={fact.review_status} />
+          <RecordTrustSeal subjectId={fact.id} />
+        </div>
       </header>
 
       <div className="grid gap-5 md:grid-cols-2">
