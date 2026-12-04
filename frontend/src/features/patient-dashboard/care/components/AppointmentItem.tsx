@@ -28,7 +28,7 @@ export function AppointmentItem({
           compact ? "h-14 w-12" : "h-16 w-14"
         }`}
       >
-        <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-brand-700">{when?.month}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-brand-700">{when?.month}</span>
         <span className={`${DISPLAY} font-medium leading-none text-stone-900 ${compact ? "text-xl" : "text-2xl"}`}>
           {when?.day}
         </span>

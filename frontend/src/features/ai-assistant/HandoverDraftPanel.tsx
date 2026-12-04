@@ -74,20 +74,20 @@ export function HandoverDraftPanel({
   return (
     <Card
       title="Clinical Handover Draft"
-      subtitle="Permission-scoped multi-condition summary requiring clinician or patient review."
+      subtitle="A summary across conditions, limited to what this account may see. It stays a draft until a clinician or the patient reviews it."
       action={draft ? <AIStatusBadge status={draft.ai_status} /> : undefined}
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="handover-specialty" className="text-xs font-medium text-slate-600">
-            Target Team:
+        <div className="flex flex-wrap items-end gap-2">
+          <label htmlFor="handover-specialty" className="block w-full text-sm font-medium text-stone-700 sm:w-auto sm:basis-full">
+            For which care team
           </label>
           <input
             id="handover-specialty"
             type="text"
             value={targetSpecialty}
             onChange={(e) => setTargetSpecialty(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900"
+            className="w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 sm:w-auto sm:flex-1 text-sm text-stone-900 focus:border-brand-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:max-w-xs"
           />
           <Button onClick={handleGenerate} disabled={loading} size="sm">
             {loading ? "Drafting..." : "Generate Handover Draft"}

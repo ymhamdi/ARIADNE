@@ -2,7 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Match the warm paper canvas and stone ink of the layout (DESIGN.md). */
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #f5f2ec;
+  color: #1c1917;
+}
+
+::selection {
+  background-color: #d4ebe8;
+  color: #0b4f4a;
+}
+
+/* Quantities, dates and times line up in tables and receipts. */
+table,
+time,
+dd {
+  font-variant-numeric: tabular-nums;
 }

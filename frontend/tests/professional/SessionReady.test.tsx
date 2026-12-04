@@ -59,7 +59,9 @@ describe("Professional pages after a full page load", () => {
       </AuthProvider>,
     );
 
-    expect(await screen.findByText(`${role} · Synthetic Org`)).toBeInTheDocument();
+    // The shell names the restored role and organisation (readable role names since the UI polish).
+    const roleName = { clinician: "Clinician", clinic_staff: "Clinic staff", pharmacist: "Pharmacist" }[role as string] ?? role;
+    expect(await screen.findByText(`${roleName} · Synthetic Org`)).toBeInTheDocument();
     await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
     for (const [, init] of fetchSpy.mock.calls) {
       const headers = init?.headers as Headers;
