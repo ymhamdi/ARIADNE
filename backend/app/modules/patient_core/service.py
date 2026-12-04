@@ -1188,7 +1188,14 @@ class PatientCoreService:
             if existing is not None:
                 return False
 
-            substance = str(val.get("substance") or val.get("label") or fact.field_path)
+            substance = str(
+                val.get("substance")
+                or val.get("allergen")
+                or val.get("name")
+                or val.get("label")
+                or val.get("value")
+                or fact.field_path
+            )
             reaction = str(val["reaction"]) if val.get("reaction") is not None else None
             # A document that does not state a severity must not produce one (AGENTS.md rule 4).
             severity = str(val.get("severity") or "").lower()
@@ -1235,7 +1242,14 @@ class PatientCoreService:
             if existing is not None:
                 return False
 
-            label = str(val.get("label") or val.get("condition") or fact.field_path)
+            label = str(
+                val.get("label")
+                or val.get("condition")
+                or val.get("diagnosis")
+                or val.get("name")
+                or val.get("value")
+                or fact.field_path
+            )
             icd_or_code = str(val["icd_or_code"]) if val.get("icd_or_code") is not None else None
             clinical_status = str(val.get("clinical_status") or "active")
             onset_raw = val.get("onset_date")

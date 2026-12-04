@@ -880,11 +880,21 @@ class MedicationService:
         drug_name = str(
             effective_value_json.get("drug_name")
             or effective_value_json.get("medication")
+            or effective_value_json.get("medication_name")
+            or effective_value_json.get("drug")
+            or effective_value_json.get("medicine")
+            or effective_value_json.get("name")
+            or effective_value_json.get("label")
+            or effective_value_json.get("value")
+            or (source_reference.get("text_span") if isinstance(source_reference, dict) else None)
             or "Unknown medication"
         )
         dose_text = str(
             effective_value_json.get("dose_text")
             or effective_value_json.get("dose")
+            or effective_value_json.get("dosage")
+            or effective_value_json.get("strength")
+            or effective_value_json.get("regimen")
             or "Unspecified dose"
         )
         med = MedicationStatement(

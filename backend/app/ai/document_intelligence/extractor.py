@@ -96,6 +96,98 @@ def _is_span_grounded(text_span: str, page_text: str) -> bool:
     return span in page_text or _normalize_ws(span) in _normalize_ws(page_text)
 
 
+def _normalize_extracted_value(
+    fact_cat: str,
+    raw_val: Any,
+    span: str,
+) -> dict[str, Any]:
+    """Normalize LLM-returned extracted_value dicts to canonical downstream promotion keys."""
+    val: dict[str, Any] = dict(raw_val) if isinstance(raw_val, dict) else {"value": raw_val}
+
+    if fact_cat == "allergy":
+        substance = (
+            val.get("substance")
+            or val.get("allergen")
+            or val.get("name")
+            or val.get("medication")
+            or val.get("label")
+            or val.get("value")
+        )
+        if substance:
+            val["substance"] = str(substance).strip()
+        return val
+
+    if fact_cat == "condition":
+        label = (
+            val.get("label")
+            or val.get("condition")
+            or val.get("diagnosis")
+            or val.get("name")
+            or val.get("value")
+        )
+        if label:
+            val["label"] = str(label).strip()
+        return val
+
+    if fact_cat == "medication":
+        drug_name = (
+            val.get("drug_name")
+            or val.get("medication")
+            or val.get("medication_name")
+            or val.get("drug")
+            or val.get("medicine")
+            or val.get("name")
+            or val.get("label")
+            or val.get("value")
+            or span
+        )
+        if drug_name:
+            val["drug_name"] = str(drug_name).strip()
+        dose_text = (
+            val.get("dose_text")
+            or val.get("dose")
+            or val.get("dosage")
+            or val.get("strength")
+            or val.get("regimen")
+        )
+        if dose_text:
+            val["dose_text"] = str(dose_text).strip()
+        return val
+
+    if fact_cat == "follow_up":
+        instruction = (
+            val.get("instruction")
+            or val.get("task")
+            or val.get("follow_up")
+            or val.get("description")
+            or val.get("action")
+            or val.get("label")
+            or val.get("value")
+            or span
+        )
+        if instruction:
+            val["instruction"] = str(instruction).strip()
+        return val
+
+    if fact_cat == "observation":
+        label = val.get("label") or val.get("name") or val.get("test") or val.get("code")
+        if label:
+            val["label"] = str(label).strip()
+        if not val.get("code") and val.get("label"):
+            slug = re.sub(r"[^a-z0-9]+", "_", str(val["label"]).lower()).strip("_")
+            val["code"] = slug or "observation"
+        if val.get("value_numeric") is None and isinstance(val.get("value"), int | float):
+            val["value_numeric"] = float(val["value"])
+        elif val.get("value_numeric") is None and isinstance(val.get("value"), str):
+            try:
+                val["value_numeric"] = float(val["value"].replace(",", "."))
+            except ValueError:
+                val.setdefault("value_text", val["value"])
+        return val
+
+    return val
+
+
 def _extract_with_llm_fallback(
     *,
     gateway: ModelGatewayProtocol,
@@ -111,7 +203,18 @@ def _extract_with_llm_fallback(
         "\"allergy|medication|condition|observation|follow_up\", "
         "\"field_path\": string, \"extracted_value\": object, \"confidence\": number, "
         "\"page_number\": int, \"section_label\": string|null, "
-        "\"text_span\": \"exact verbatim quote from that page\"}]}. "
+        "\"text_span\": \"exact verbatim quote from that page\"}]}.\n"
+        "Use these EXACT keys inside extracted_value for each fact_category:\n"
+        "- allergy: {\"substance\": string, \"reaction\": string|null, "
+        "\"severity\": \"mild\"|\"moderate\"|\"severe\"|null} "
+        "(leave severity null if not explicitly stated)\n"
+        "- medication: {\"drug_name\": string, \"dose_text\": string, "
+        "\"route\": string|null, \"frequency\": string|null}\n"
+        "- condition: {\"label\": string, \"icd_or_code\": string|null, "
+        "\"clinical_status\": \"active\"|\"resolved\"}\n"
+        "- observation: {\"code\": string, \"label\": string, "
+        "\"value_numeric\": number|null, \"value_text\": string|null, \"unit\": string|null}\n"
+        "- follow_up: {\"instruction\": string}\n"
         "If nothing is clearly stated, return {\"facts\": []}."
     )
     try:
@@ -158,9 +261,7 @@ def _extract_with_llm_fallback(
             data_cat = DataCategory.DIABETES
 
         raw_val = item.get("extracted_value")
-        extracted_value: dict[str, Any] = (
-            raw_val if isinstance(raw_val, dict) else {"value": raw_val}
-        )
+        extracted_value = _normalize_extracted_value(fact_cat, raw_val, span)
         try:
             confidence = float(item.get("confidence", 0.78))
         except (TypeError, ValueError):
@@ -213,174 +314,8 @@ def extract_facts_from_pages(
     facts: list[ExtractedFactCandidate] = []
     seen_keys: set[tuple[str, int, str]] = set()
 
-    for page in pages:
-        current_section: str | None = None
-        for raw_line in page.text.splitlines():
-            line = raw_line.strip()
-            if not line:
-                continue
-            current_section = _infer_section(line, current_section)
-
-            # 1. Allergies
-            allergy_m = _ALLERGY_RE.search(line)
-            if allergy_m:
-                substance_raw = allergy_m.group(1).strip()
-                if substance_raw.lower() not in {"none", "aucune", "nkda", "unknown"}:
-                    span = line[:300]
-                    if _is_span_grounded(span, page.text):
-                        key = ("allergy", page.page_number, _normalize_ws(span))
-                        if key not in seen_keys:
-                            seen_keys.add(key)
-                            facts.append(
-                                ExtractedFactCandidate(
-                                    fact_category="allergy",
-                                    field_path="allergies[].substance",
-                                    extracted_value={"substance": substance_raw},
-                                    confidence=0.88,
-                                    page_number=page.page_number,
-                                    section_label=current_section or "Allergies",
-                                    text_span=span,
-                                    data_category=DataCategory.ALLERGIES,
-                                    verification_status=VerificationStatus.AI_EXTRACTED,
-                                )
-                            )
-                continue
-
-            # 2. Lab observations (HbA1c / Glucose)
-            hba1c_m = _OBS_HBA1C_RE.search(line)
-            if hba1c_m:
-                span = line[:300]
-                if _is_span_grounded(span, page.text):
-                    val = float(hba1c_m.group(2).replace(",", "."))
-                    key = ("observation", page.page_number, _normalize_ws(span))
-                    if key not in seen_keys:
-                        seen_keys.add(key)
-                        facts.append(
-                            ExtractedFactCandidate(
-                                fact_category="observation",
-                                field_path="observations[].hba1c_percent",
-                                extracted_value={
-                                    "label": "HbA1c",
-                                    "value_numeric": val,
-                                    "unit": "%",
-                                },
-                                confidence=0.92,
-                                page_number=page.page_number,
-                                section_label=current_section or "Laboratory Results",
-                                text_span=span,
-                                data_category=DataCategory.DIABETES
-                                if default_data_category == DataCategory.DIABETES
-                                else DataCategory.OBSERVATIONS,
-                                verification_status=VerificationStatus.AI_EXTRACTED,
-                            )
-                        )
-
-            gluc_m = _OBS_GLUCOSE_RE.search(line)
-            if gluc_m:
-                span = line[:300]
-                if _is_span_grounded(span, page.text):
-                    val = float(gluc_m.group(1).replace(",", "."))
-                    unit = gluc_m.group(2)
-                    key = ("observation", page.page_number, _normalize_ws(span))
-                    if key not in seen_keys:
-                        seen_keys.add(key)
-                        facts.append(
-                            ExtractedFactCandidate(
-                                fact_category="observation",
-                                field_path="observations[].fasting_glucose",
-                                extracted_value={
-                                    "label": "Fasting Glucose",
-                                    "value_numeric": val,
-                                    "unit": unit,
-                                },
-                                confidence=0.9,
-                                page_number=page.page_number,
-                                section_label=current_section or "Laboratory Results",
-                                text_span=span,
-                                data_category=DataCategory.OBSERVATIONS,
-                                verification_status=VerificationStatus.AI_EXTRACTED,
-                            )
-                        )
-
-            # 3. Medications
-            med_m = _MEDICATION_LINE_RE.match(line)
-            if med_m and not line.lower().startswith(("hba1c", "glucose", "glyc")):
-                drug_name = med_m.group(1).strip()
-                dose = med_m.group(2).strip()
-                freq = med_m.group(3).strip(" ,;-")
-                span = line[:300]
-                if _is_span_grounded(span, page.text):
-                    key = ("medication", page.page_number, _normalize_ws(span))
-                    if key not in seen_keys:
-                        seen_keys.add(key)
-                        facts.append(
-                            ExtractedFactCandidate(
-                                fact_category="medication",
-                                field_path="medications[]",
-                                extracted_value={
-                                    "drug_name": drug_name,
-                                    "dose_text": dose,
-                                    "frequency": freq or None,
-                                },
-                                confidence=0.87,
-                                page_number=page.page_number,
-                                section_label=current_section or "Medications",
-                                text_span=span,
-                                data_category=DataCategory.MEDICATIONS,
-                                verification_status=VerificationStatus.AI_EXTRACTED,
-                            )
-                        )
-                continue
-
-            # 4. Conditions / Diagnoses
-            diag_m = _DIAGNOSIS_RE.search(line)
-            if diag_m:
-                label = diag_m.group(1).strip()
-                span = line[:300]
-                if label and _is_span_grounded(span, page.text):
-                    key = ("condition", page.page_number, _normalize_ws(span))
-                    if key not in seen_keys:
-                        seen_keys.add(key)
-                        facts.append(
-                            ExtractedFactCandidate(
-                                fact_category="condition",
-                                field_path="conditions[].label",
-                                extracted_value={"label": label},
-                                confidence=0.84,
-                                page_number=page.page_number,
-                                section_label=current_section or "Diagnosis",
-                                text_span=span,
-                                data_category=DataCategory.GENERAL_CONDITIONS,
-                                verification_status=VerificationStatus.AI_EXTRACTED,
-                            )
-                        )
-                continue
-
-            # 5. Follow-up recommendations
-            fu_m = _FOLLOWUP_RE.search(line)
-            if fu_m:
-                task_text = fu_m.group(1).strip()
-                span = line[:300]
-                if task_text and _is_span_grounded(span, page.text):
-                    key = ("follow_up", page.page_number, _normalize_ws(span))
-                    if key not in seen_keys:
-                        seen_keys.add(key)
-                        facts.append(
-                            ExtractedFactCandidate(
-                                fact_category="follow_up",
-                                field_path="follow_ups[].instruction",
-                                extracted_value={"instruction": task_text},
-                                confidence=0.85,
-                                page_number=page.page_number,
-                                section_label=current_section or "Follow-up",
-                                text_span=span,
-                                data_category=DataCategory.CARE_TASKS,
-                                verification_status=VerificationStatus.AI_EXTRACTED,
-                            )
-                        )
-
-    # LLM-backed extraction fallback for unstructured prose or live provider enrichment
-    if gateway is not None and (len(facts) == 0 or gateway.provider_name != "mock"):
+    # When a live LLM gateway (e.g., Gemini) is configured, use LLM extraction directly.
+    if gateway is not None and gateway.provider_name != "mock":
         llm_facts = _extract_with_llm_fallback(
             gateway=gateway,
             pages=pages,
@@ -391,6 +326,184 @@ def extract_facts_from_pages(
             if key not in seen_keys:
                 seen_keys.add(key)
                 facts.append(cand)
+    else:
+        for page in pages:
+            current_section: str | None = None
+            for raw_line in page.text.splitlines():
+                line = raw_line.strip()
+                if not line:
+                    continue
+                current_section = _infer_section(line, current_section)
+
+                # 1. Allergies
+                allergy_m = _ALLERGY_RE.search(line)
+                if allergy_m:
+                    substance_raw = allergy_m.group(1).strip()
+                    if substance_raw.lower() not in {"none", "aucune", "nkda", "unknown"}:
+                        span = line[:300]
+                        if _is_span_grounded(span, page.text):
+                            key = ("allergy", page.page_number, _normalize_ws(span))
+                            if key not in seen_keys:
+                                seen_keys.add(key)
+                                facts.append(
+                                    ExtractedFactCandidate(
+                                        fact_category="allergy",
+                                        field_path="allergies[].substance",
+                                        extracted_value={"substance": substance_raw},
+                                        confidence=0.88,
+                                        page_number=page.page_number,
+                                        section_label=current_section or "Allergies",
+                                        text_span=span,
+                                        data_category=DataCategory.ALLERGIES,
+                                        verification_status=VerificationStatus.AI_EXTRACTED,
+                                    )
+                                )
+                    continue
+
+                # 2. Lab observations (HbA1c / Glucose)
+                hba1c_m = _OBS_HBA1C_RE.search(line)
+                if hba1c_m:
+                    span = line[:300]
+                    if _is_span_grounded(span, page.text):
+                        val = float(hba1c_m.group(2).replace(",", "."))
+                        key = ("observation", page.page_number, _normalize_ws(span))
+                        if key not in seen_keys:
+                            seen_keys.add(key)
+                            facts.append(
+                                ExtractedFactCandidate(
+                                    fact_category="observation",
+                                    field_path="observations[].hba1c_percent",
+                                    extracted_value={
+                                        "label": "HbA1c",
+                                        "value_numeric": val,
+                                        "unit": "%",
+                                    },
+                                    confidence=0.92,
+                                    page_number=page.page_number,
+                                    section_label=current_section or "Laboratory Results",
+                                    text_span=span,
+                                    data_category=DataCategory.DIABETES
+                                    if default_data_category == DataCategory.DIABETES
+                                    else DataCategory.OBSERVATIONS,
+                                    verification_status=VerificationStatus.AI_EXTRACTED,
+                                )
+                            )
+
+                gluc_m = _OBS_GLUCOSE_RE.search(line)
+                if gluc_m:
+                    span = line[:300]
+                    if _is_span_grounded(span, page.text):
+                        val = float(gluc_m.group(1).replace(",", "."))
+                        unit = gluc_m.group(2)
+                        key = ("observation", page.page_number, _normalize_ws(span))
+                        if key not in seen_keys:
+                            seen_keys.add(key)
+                            facts.append(
+                                ExtractedFactCandidate(
+                                    fact_category="observation",
+                                    field_path="observations[].fasting_glucose",
+                                    extracted_value={
+                                        "label": "Fasting Glucose",
+                                        "value_numeric": val,
+                                        "unit": unit,
+                                    },
+                                    confidence=0.9,
+                                    page_number=page.page_number,
+                                    section_label=current_section or "Laboratory Results",
+                                    text_span=span,
+                                    data_category=DataCategory.OBSERVATIONS,
+                                    verification_status=VerificationStatus.AI_EXTRACTED,
+                                )
+                            )
+
+                # 3. Medications
+                med_m = _MEDICATION_LINE_RE.match(line)
+                if med_m and not line.lower().startswith(("hba1c", "glucose", "glyc")):
+                    drug_name = med_m.group(1).strip()
+                    dose = med_m.group(2).strip()
+                    freq = med_m.group(3).strip(" ,;-")
+                    span = line[:300]
+                    if _is_span_grounded(span, page.text):
+                        key = ("medication", page.page_number, _normalize_ws(span))
+                        if key not in seen_keys:
+                            seen_keys.add(key)
+                            facts.append(
+                                ExtractedFactCandidate(
+                                    fact_category="medication",
+                                    field_path="medications[]",
+                                    extracted_value={
+                                        "drug_name": drug_name,
+                                        "dose_text": dose,
+                                        "frequency": freq or None,
+                                    },
+                                    confidence=0.87,
+                                    page_number=page.page_number,
+                                    section_label=current_section or "Medications",
+                                    text_span=span,
+                                    data_category=DataCategory.MEDICATIONS,
+                                    verification_status=VerificationStatus.AI_EXTRACTED,
+                                )
+                            )
+                    continue
+
+                # 4. Conditions / Diagnoses
+                diag_m = _DIAGNOSIS_RE.search(line)
+                if diag_m:
+                    label = diag_m.group(1).strip()
+                    span = line[:300]
+                    if label and _is_span_grounded(span, page.text):
+                        key = ("condition", page.page_number, _normalize_ws(span))
+                        if key not in seen_keys:
+                            seen_keys.add(key)
+                            facts.append(
+                                ExtractedFactCandidate(
+                                    fact_category="condition",
+                                    field_path="conditions[].label",
+                                    extracted_value={"label": label},
+                                    confidence=0.84,
+                                    page_number=page.page_number,
+                                    section_label=current_section or "Diagnosis",
+                                    text_span=span,
+                                    data_category=DataCategory.GENERAL_CONDITIONS,
+                                    verification_status=VerificationStatus.AI_EXTRACTED,
+                                )
+                            )
+                    continue
+
+                # 5. Follow-up recommendations
+                fu_m = _FOLLOWUP_RE.search(line)
+                if fu_m:
+                    task_text = fu_m.group(1).strip()
+                    span = line[:300]
+                    if task_text and _is_span_grounded(span, page.text):
+                        key = ("follow_up", page.page_number, _normalize_ws(span))
+                        if key not in seen_keys:
+                            seen_keys.add(key)
+                            facts.append(
+                                ExtractedFactCandidate(
+                                    fact_category="follow_up",
+                                    field_path="follow_ups[].instruction",
+                                    extracted_value={"instruction": task_text},
+                                    confidence=0.85,
+                                    page_number=page.page_number,
+                                    section_label=current_section or "Follow-up",
+                                    text_span=span,
+                                    data_category=DataCategory.CARE_TASKS,
+                                    verification_status=VerificationStatus.AI_EXTRACTED,
+                                )
+                            )
+
+        if gateway is not None and len(facts) == 0:
+            llm_facts = _extract_with_llm_fallback(
+                gateway=gateway,
+                pages=pages,
+                default_data_category=default_data_category,
+            )
+            for cand in llm_facts:
+                key = (cand.fact_category, cand.page_number, _normalize_ws(cand.text_span))
+                if key not in seen_keys:
+                    seen_keys.add(key)
+                    facts.append(cand)
 
     needs_review = len(facts) == 0 or classification.confidence < 0.4
     reason = (

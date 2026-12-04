@@ -96,7 +96,19 @@ def register_coordination_event_handlers(
         if payload.get("fact_category") != DataCategory.CARE_TASKS.value:
             return
         value = payload.get("effective_value_json")
-        text = str(value.get("instruction") or "").strip() if isinstance(value, dict) else ""
+        text = (
+            str(
+                value.get("instruction")
+                or value.get("task")
+                or value.get("follow_up")
+                or value.get("description")
+                or value.get("label")
+                or value.get("value")
+                or ""
+            ).strip()
+            if isinstance(value, dict)
+            else ""
+        )
         if len(text) < 2 or not payload.get("fact_id") or not payload.get("reviewer_user_id"):
             return  # nothing a person could act on, or a malformed event
         fact_id = UUID(str(payload["fact_id"]))
