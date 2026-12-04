@@ -20,7 +20,14 @@ import { describeActions } from "@/features/caregiver-access/permissions";
 import { useSharing } from "@/features/caregiver-access/hooks";
 import { GrantCard } from "@/features/caregiver-access/components/GrantCard";
 import { InviteCaregiverForm } from "@/features/caregiver-access/components/InviteCaregiverForm";
-import type { AccessEventDTO, CaregiverInvitationDTO } from "@/features/caregiver-access/types";
+import type {
+  AccessEventDTO,
+  CaregiverInvitationCreate,
+  CaregiverInvitationDTO,
+} from "@/features/caregiver-access/types";
+import { recordTrustedAction } from "@/features/trust-ledger/actions";
+import { RecordTrustSeal } from "@/features/trust-ledger/components/TrustSeal";
+import { IntegrityLog } from "@/features/trust-ledger/components/IntegrityLog";
 
 export interface SharingCenterProps {
   patientId: string;
@@ -55,6 +62,26 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
     invite,
     cancelInvitation,
   } = useSharing(api, patientId);
+
+  /** Invites, then adds a receipt for the consent given. The receipt never blocks the invitation. */
+  async function inviteAndSign(body: CaregiverInvitationCreate) {
+    const created = await invite(body);
+    const inv = created.invitation;
+    void recordTrustedAction({
+      kind: "consent.granted",
+      actor: "patient",
+      subjectId: inv.id,
+      payload: {
+        invitation_id: inv.id,
+        patient_id: inv.patient_id,
+        requested_actions: [...inv.requested_actions].sort().join(","),
+        requested_categories: [...inv.requested_categories].sort().join(","),
+        valid_until: inv.valid_until,
+        decision: "granted",
+      },
+    });
+    return created;
+  }
 
   return (
     <div className="space-y-8">
@@ -129,7 +156,7 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
             </section>
           )}
 
-          <InviteCaregiverForm onInvite={invite} />
+          <InviteCaregiverForm onInvite={inviteAndSign} />
         </div>
 
         <aside className="lg:col-span-5">
@@ -163,6 +190,7 @@ export function SharingCenter({ patientId, api }: SharingCenterProps) {
                 </ol>
               ))}
           </Panel>
+          <IntegrityLog className="mt-6" />
         </aside>
       </div>
     </div>
@@ -200,6 +228,7 @@ function PendingInvitation({
           {invitation.valid_until && `access until ${formatDateOnly(invitation.valid_until)} · `}
           {describeActions(invitation.requested_actions).join(", ")}
         </p>
+        <RecordTrustSeal subjectId={invitation.id} className="mt-1.5" />
         {error && (
           <p role="alert" className="mt-1 text-xs text-rose-700">
             {error}

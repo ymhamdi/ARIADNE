@@ -140,7 +140,8 @@ describe("<PharmacyWorkspace /> dispensing", () => {
       await within(line("Amlodipine (synthetic)")).findByText("Dispensed 30. Line fully dispensed."),
     ).toBeInTheDocument();
     expect(within(line("Amlodipine (synthetic)")).getByText("Dispensed")).toBeInTheDocument();
-    expect(within(line("Amlodipine (synthetic)")).queryByRole("button")).not.toBeInTheDocument();
+    // No dispense control is left. (The receipt seal is a button too, but it dispenses nothing.)
+    expect(within(line("Amlodipine (synthetic)")).queryByRole("button", { name: /dispense/i })).not.toBeInTheDocument();
 
     fireEvent.click(within(line("Metformin (synthetic)")).getByRole("button", { name: "Dispense all remaining (90)" }));
     expect(await screen.findByText("Fully dispensed")).toBeInTheDocument();
@@ -232,7 +233,10 @@ describe("<PharmacyWorkspace /> dispensing", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Verify another prescription" }));
     expect(screen.getByLabelText("Verification code")).toHaveValue("");
     expect(document.body.innerHTML).not.toContain(SYNTHETIC_RX.code);
-    expect(setItem).not.toHaveBeenCalled();
+    // The trust-ledger may store signed receipts (no code inside); the code itself must never be stored.
+    for (const [key, value] of setItem.mock.calls) {
+      expect(`${key} ${value}`).not.toContain(SYNTHETIC_RX.code);
+    }
   });
 
   it("shows a refusal as final instead of offering to check again", async () => {

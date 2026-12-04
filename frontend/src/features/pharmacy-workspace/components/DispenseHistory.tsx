@@ -5,6 +5,7 @@ import { Alert, Badge, Card } from "@/components/ui";
 import { WaselCareApiError } from "@/lib/api-client/client";
 import type { PharmacyApi } from "@/features/pharmacy-workspace/api";
 import type { PharmacyDispenseHistoryDTO } from "@/features/pharmacy-workspace/types";
+import { RecordTrustSeal } from "@/features/trust-ledger/components/TrustSeal";
 
 const DATE_TIME = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
@@ -70,6 +71,7 @@ export function DispenseHistory({ api, refreshKey = 0 }: DispenseHistoryProps) {
                 <th className="py-1 pr-3 font-medium">Qty</th>
                 <th className="py-1 pr-3 font-medium">Remaining</th>
                 <th className="py-1 pr-3 font-medium">Patient</th>
+                <th className="py-1 pr-3 font-medium">Receipt</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -83,6 +85,9 @@ export function DispenseHistory({ api, refreshKey = 0 }: DispenseHistoryProps) {
                   <td className="py-1.5 pr-3">{row.quantity_dispensed}</td>
                   <td className="py-1.5 pr-3">{row.remaining_quantity}</td>
                   <td className="py-1.5 pr-3">{row.patient_reference}</td>
+                  <td className="py-1.5 pr-3">
+                    <RecordTrustSeal subjectId={row.dispense_id} />
+                  </td>
                 </tr>
               ))}
             </tbody>

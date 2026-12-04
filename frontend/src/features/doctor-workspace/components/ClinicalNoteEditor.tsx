@@ -5,6 +5,9 @@ import { Alert, Badge, Button, Card } from "@/components/ui";
 import type { DoctorWorkspaceApi } from "@/features/doctor-workspace/api";
 import { apiErrorMessage } from "@/features/doctor-workspace/components/errors";
 import type { ClinicalNoteDTO, EncounterType, NoteType } from "@/features/doctor-workspace/types";
+import { sha256Hex } from "@/features/trust-ledger/canonical";
+import { recordTrustedAction } from "@/features/trust-ledger/actions";
+import { RecordTrustSeal } from "@/features/trust-ledger/components/TrustSeal";
 
 export interface ClinicalNoteEditorProps {
   patientId: string;
@@ -12,6 +15,30 @@ export interface ClinicalNoteEditorProps {
   encounterType?: EncounterType;
   now?: () => Date;
   onSigned?: (note: ClinicalNoteDTO) => void;
+}
+
+/**
+ * Adds a cryptographic receipt AFTER the server signed the note. It never blocks or replaces the save:
+ * if it fails, the note stays signed and the seal reads "Not signed". Only a hash of the text is signed.
+ */
+async function signNoteReceipt(note: ClinicalNoteDTO): Promise<void> {
+  try {
+    await recordTrustedAction({
+      kind: "clinical_note.signed",
+      actor: "doctor",
+      subjectId: note.id,
+      payload: {
+        note_id: note.id,
+        encounter_id: note.encounter_id,
+        patient_id: note.patient_id,
+        note_type: note.note_type,
+        signature_status: note.signature_status,
+        body_sha256: await sha256Hex(note.body),
+      },
+    });
+  } catch {
+    // recordTrustedAction already turns failures into a "Not signed" seal.
+  }
 }
 
 const MIN_BODY = 10;
@@ -64,6 +91,7 @@ export function ClinicalNoteEditor({
       });
       setSigned(note);
       onSigned?.(note);
+      void signNoteReceipt(note);
     } catch (err) {
       setError(apiErrorMessage(err, "The note could not be signed."));
     } finally {
@@ -74,6 +102,9 @@ export function ClinicalNoteEditor({
   if (signed) {
     return (
       <Card title={NOTE_TYPES[noteType]} action={<Badge tone="success">Signed</Badge>}>
+        <div className="mb-3">
+          <RecordTrustSeal subjectId={signed.id} />
+        </div>
         <Alert tone="success" title="Note signed and locked">
           Signed notes cannot be edited. Corrections are added as a new signed addendum.
         </Alert>

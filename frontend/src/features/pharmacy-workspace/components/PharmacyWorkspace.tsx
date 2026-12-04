@@ -8,6 +8,7 @@ import { DispensePanel } from "@/features/pharmacy-workspace/components/Dispense
 import { PrescriptionLookup } from "@/features/pharmacy-workspace/components/PrescriptionLookup";
 import { ReviewFlagForm } from "@/features/pharmacy-workspace/components/ReviewFlagForm";
 import { applyDispense } from "@/features/pharmacy-workspace/dispense";
+import { IntegrityLog } from "@/features/trust-ledger/components/IntegrityLog";
 import type { PharmacyPrescriptionDTO, PrescriptionStatus } from "@/features/pharmacy-workspace/types";
 
 const STATUS: Record<PrescriptionStatus, { label: string; tone: "success" | "info" | "neutral" | "danger" }> = {
@@ -129,6 +130,7 @@ export function PharmacyWorkspace({ api, now }: PharmacyWorkspaceProps) {
       )}
 
       <DispenseHistory api={api} refreshKey={historyRefresh} />
+      <IntegrityLog />
     </div>
   );
 }
