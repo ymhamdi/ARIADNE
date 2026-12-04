@@ -12,6 +12,7 @@ from app.api.v1.router import api_v1_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
 from app.events.bus import get_event_bus
+from app.modules.cancer.events import register_cancer_event_handlers
 from app.modules.caregivers.events import register_caregivers_event_handlers
 from app.modules.condition_registry.events import register_condition_registry_event_handlers
 from app.modules.coordination.events import register_coordination_event_handlers
@@ -36,6 +37,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     register_condition_registry_event_handlers(bus)
     register_coordination_event_handlers(bus)
     register_diabetes_event_handlers(bus)
+    register_cancer_event_handlers(bus)
     register_ai_event_handlers(bus)
     logger.info("Starting %s in env=%s", settings.app_name, settings.app_env)
     yield

@@ -20,6 +20,7 @@ from app.shared.enums import (
     ConditionCaseStatus,
     ConditionModuleType,
     DataCategory,
+    VerificationStatus,
 )
 from app.shared.errors import ErrorCode, WaselCareError
 from app.shared.schemas import ActorContext
@@ -204,12 +205,80 @@ class ConditionRegistryService:
         lead_clinician_id = payload.lead_clinician_id or (
             actor.user_id if actor.active_role == ActorRole.CLINICIAN else None
         )
-        row = ConditionCase(
-            patient_id=patient_id,
-            module_type=payload.module_type.value,
-            status=ConditionCaseStatus.ACTIVE.value,
+        return self._open_case(
+            patient_id,
+            payload.module_type,
+            actor=actor,
             lead_clinician_id=lead_clinician_id,
             lead_org_id=payload.lead_org_id or actor.organization_id,
+            verification_status=VerificationStatus.CLINICIAN_VERIFIED,
+        )
+
+    def activate_case_from_patient_confirmation(
+        self,
+        patient_id: UUID,
+        module_type: ConditionModuleType,
+        *,
+        patient_user_id: UUID,
+        request_id: str,
+    ) -> ConditionCaseDTO | None:
+        """Open a case because the patient confirmed a diagnosis stated in their own document.
+
+        Only the patient who owns the record may trigger this. The case carries
+        `patient_confirmed` provenance and no lead clinician; clinician-owned settings
+        (targets, treatment plans) stay pending until a clinician sets them. Returns `None`
+        when an open case already exists or the reviewer is not the record owner.
+        """
+        actor = ActorContext(
+            user_id=patient_user_id,
+            active_role=ActorRole.PATIENT,
+            organization_id=None,
+            purpose=AccessPurpose.SELF_MANAGEMENT,
+            request_id=request_id,
+        )
+        owner = self._patient_core.get_patient_owner_user_id(patient_id)
+        if owner is None or owner != patient_user_id:
+            self._audit_denied(
+                actor,
+                patient_id=patient_id,
+                action="condition_case.activate_from_patient_confirmation",
+                reason=ErrorCode.ACCESS_DENIED_RELATIONSHIP,
+            )
+            return None
+        existing = self._db.execute(
+            select(ConditionCase.id).where(
+                ConditionCase.patient_id == patient_id,
+                ConditionCase.module_type == module_type.value,
+                ConditionCase.status.in_(_OPEN_STATUSES),
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            return None
+        return self._open_case(
+            patient_id,
+            module_type,
+            actor=actor,
+            lead_clinician_id=None,
+            lead_org_id=None,
+            verification_status=VerificationStatus.PATIENT_CONFIRMED,
+        )
+
+    def _open_case(
+        self,
+        patient_id: UUID,
+        module_type: ConditionModuleType,
+        *,
+        actor: ActorContext,
+        lead_clinician_id: UUID | None,
+        lead_org_id: UUID | None,
+        verification_status: VerificationStatus,
+    ) -> ConditionCaseDTO:
+        row = ConditionCase(
+            patient_id=patient_id,
+            module_type=module_type.value,
+            status=ConditionCaseStatus.ACTIVE.value,
+            lead_clinician_id=lead_clinician_id,
+            lead_org_id=lead_org_id,
             opened_at=utc_now(),
             created_by_user_id=actor.user_id,
         )
@@ -229,6 +298,7 @@ class ConditionRegistryService:
                 purpose=actor.purpose or AccessPurpose.TREATMENT,
                 outcome=AuditOutcome.ALLOWED,
                 request_id=actor.request_id,
+                metadata_json={"verification_status": verification_status.value},
             )
         )
         self._event_bus.publish(
@@ -245,6 +315,7 @@ class ConditionRegistryService:
                     "lead_clinician_id": (
                         str(row.lead_clinician_id) if row.lead_clinician_id else None
                     ),
+                    "verification_status": verification_status.value,
                 },
             )
         )

@@ -300,7 +300,12 @@ def register_patient_core_event_handlers(
                     source_id=case_id,
                     condition_case_id=case_id,
                     data_category=_parse_condition_category(module_type),
-                    verification_status=VerificationStatus.CLINICIAN_VERIFIED,
+                    # Patient-opened cases (confirmed from their own document) must not look
+                    # clinician-verified (AGENTS.md rule 2).
+                    verification_status=_parse_verification_status(
+                        event.payload.get("verification_status"),
+                        VerificationStatus.CLINICIAN_VERIFIED,
+                    ),
                 )
             )
         )
