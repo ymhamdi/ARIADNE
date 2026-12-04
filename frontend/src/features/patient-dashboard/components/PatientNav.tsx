@@ -33,7 +33,7 @@ export function PatientNav({
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Patient workspace" className={`-mb-px overflow-x-auto ${className}`}>
+    <nav aria-label="Patient workspace" className={`-mb-px overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}>
       <ul className="flex gap-1 sm:gap-2">
         {items.map((item) => {
           const active = pathname === item.href || Boolean(pathname?.startsWith(`${item.href}/`));

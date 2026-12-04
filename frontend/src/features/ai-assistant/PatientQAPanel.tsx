@@ -48,8 +48,8 @@ export function PatientQAPanel({
 
   return (
     <Card
-      title="Cited Record Q&A Assistant"
-      subtitle="Answers are grounded strictly in your permitted documents. Never a diagnosis or dosing order."
+      title="Ask about the record"
+      subtitle="Answers come only from records this account may see, each with its source. Never a diagnosis or a dose instruction."
       action={response ? <AIStatusBadge status={response.ai_status} /> : undefined}
     >
       <div className="space-y-4">
@@ -68,17 +68,17 @@ export function PatientQAPanel({
               type="text"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask about your discharge summary, medications, or upcoming checks..."
-              className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
+              placeholder="e.g. What does my discharge sheet say about follow-up?"
+              className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-500 focus:border-brand-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
             />
             <select
               aria-label="Response language"
               value={language}
               onChange={(e) => setLanguage(e.target.value as "en" | "fr")}
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-700"
+              className="rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
             >
-              <option value="en">EN</option>
-              <option value="fr">FR</option>
+              <option value="en">Answer in English</option>
+              <option value="fr">Réponse en français</option>
             </select>
             <Button type="submit" disabled={loading || !question.trim()}>
               {loading ? "Checking records..." : "Ask AI"}

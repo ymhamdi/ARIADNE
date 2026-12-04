@@ -152,7 +152,7 @@ export function DocumentUploadForm({ patientId, api, onUploaded }: DocumentUploa
           )}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
           <div>
             <label htmlFor="doc-type" className={LABEL}>
               Document type

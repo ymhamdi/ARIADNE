@@ -45,7 +45,7 @@ function initials(name: string): string {
 function AccountControls() {
   const router = useRouter();
   const { user, logout } = useAuth();
-  const iconButton = `inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-stone-600 transition-colors hover:bg-stone-900/5 hover:text-stone-900 ${FOCUS}`;
+  const iconButton = `inline-flex h-10 items-center gap-1.5 sm:h-9 rounded-lg px-2.5 text-sm text-stone-600 transition-colors hover:bg-stone-900/5 hover:text-stone-900 ${FOCUS}`;
 
   if (!user) {
     return (
