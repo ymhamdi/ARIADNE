@@ -96,9 +96,10 @@ export function ClinicWorkspace({ api, coordinationApi, organizationId, now }: C
             </select>
           </label>
           <label className="text-sm text-slate-700">
-            Patient identifier
+            Patient ID (chart UUID)
             <input
               className="mt-1 block w-80 rounded-md border border-slate-300 px-3 py-2 font-mono text-sm"
+              placeholder="Copy from Patient → About you"
               value={manualId}
               onChange={(e) => setManualId(e.target.value)}
             />

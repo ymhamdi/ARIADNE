@@ -53,6 +53,9 @@ export function ProfileCard({
       {profile ? (
         <>
           <dl className="divide-y divide-stone-100">
+            <Fact label="Patient ID">
+              <code className="select-all font-mono text-xs text-stone-700">{patient.id}</code>
+            </Fact>
             <Fact label="Born">
               <span>{formatDateOnly(profile.date_of_birth)}</span>
               {age !== null && <span className="ml-1.5 font-normal text-stone-500">· {age} years</span>}
