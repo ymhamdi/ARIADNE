@@ -233,7 +233,10 @@ describe("<PharmacyWorkspace /> dispensing", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Verify another prescription" }));
     expect(screen.getByLabelText("Verification code")).toHaveValue("");
     expect(document.body.innerHTML).not.toContain(SYNTHETIC_RX.code);
-    expect(setItem).not.toHaveBeenCalled();
+    // The trust-ledger may store signed receipts (no code inside); the code itself must never be stored.
+    for (const [key, value] of setItem.mock.calls) {
+      expect(`${key} ${value}`).not.toContain(SYNTHETIC_RX.code);
+    }
   });
 
   it("shows a refusal as final instead of offering to check again", async () => {
